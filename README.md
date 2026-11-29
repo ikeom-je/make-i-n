@@ -77,6 +77,7 @@ npm run intake:build
 2. `data/private/talks/<id>.yaml` に並べ方を書く。参照は `$.highlights.tokens` のように profile のパス。
 3. 既存素材は `data/private/media/` に置き、`profile.yaml` の `media.<slot>.file` で指定。無ければプレースホルダー表示。
    顔写真は `media.photo` に指定し、talk の title に `photo: photo` と書くと小さな丸枠で表示されます(無ければ枠だけ)。
+   経歴の各項目に `image: <スロット名>` と書くと写真やロゴを添えられます(ロゴはスロットに `fit: contain`)。
 4. 検証:
 
 ```bash
