@@ -75,6 +75,51 @@ fi
 
 git worktree add "$WORKTREE" -b "$BRANCH" || { echo "エラー: worktree の作成に失敗しました" >&2; exit 1; }
 
+# 認証などは .env に集めた環境変数で行うため、メインにある git 管理外の .env 系を worktree に
+# シンボリックリンクで置く。コピーしないのは、内容の分岐と秘密情報の複製を避けるため。中身は読まない。
+# --exclude-standard を付けないのは、ignore 規則に載っていない未追跡の .env も対象にするため。
+# 一覧は一時ファイル経由で読む(パイプにすると while が子シェルで動き、失敗を親に返せない)。
+ENV_LIST=$(mktemp) || { echo "エラー: 一時ファイルを作成できません" >&2; exit 1; }
+if ! git -C "$REPO_ROOT" ls-files -z --others > "$ENV_LIST"; then
+  rm -f "$ENV_LIST"
+  echo "エラー: 未追跡ファイルの一覧を取得できません" >&2; exit 1
+fi
+LINK_FAILED=0
+while IFS= read -r -d '' f; do
+  case "/$f" in
+    */.worktree/*|*/node_modules/*) continue ;;
+    */.env|*/.env.*) ;;
+    *) continue ;;
+  esac
+  case "$f" in *.example|*.sample|*.template) continue ;; esac
+  dest="$WORKTREE/$f"
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    continue
+  fi
+  # 途中のディレクトリがリンクだと mkdir・ln がその先(worktree の外)に書き込むので作らない
+  cur="$WORKTREE"; via_link=0
+  OLD_IFS=$IFS; IFS=/; set -f
+  for part in $(dirname "$f"); do
+    [ "$part" = "." ] && continue
+    cur="$cur/$part"
+    if [ -L "$cur" ]; then via_link=1; break; fi
+  done
+  set +f; IFS=$OLD_IFS
+  if [ "$via_link" -eq 1 ]; then
+    echo "エラー: .env のリンク先の途中がシンボリックリンクのため作成しません: $f" >&2
+    LINK_FAILED=1
+    continue
+  fi
+  if mkdir -p "$(dirname "$dest")" && ln -s "$REPO_ROOT/$f" "$dest"; then
+    echo "リンク: $f -> メインの作業ツリー"
+  else
+    echo "エラー: .env のリンクを作成できません: $f" >&2
+    LINK_FAILED=1
+  fi
+done < "$ENV_LIST"
+rm -f "$ENV_LIST"
+[ "$LINK_FAILED" -eq 0 ] || exit 1
+
 WORK_DIR="$WORKTREE/docs/work/$TOPIC"
 mkdir -p "$WORK_DIR" || { echo "エラー: work ディレクトリの作成に失敗しました: $WORK_DIR" >&2; exit 1; }
 

@@ -26,6 +26,10 @@
     CLI も同じ worktree を使う)。
   - `.worktree/` は Git の追跡から外す(テンプレートの .gitignore に記載済み。無い
     プロジェクトでは new-bolt.sh が `.git/info/exclude` に追記する)。
+  - git 管理外の `.env` 系(`.env`・`.env.*`。テンプレートは除く)は、new-bolt.sh がメインの実体への
+    シンボリックリンクとして worktree に置く。認証などは `.env` に集めた環境変数で行い、コピーは
+    作らない(内容の分岐と秘密情報の複製を避ける)。手動で作った worktree では
+    `ln -s <メインの絶対パス>/.env .env` のように張る。
   - merge 後にメインのリポジトリ直下で `git worktree remove .worktree/<名前>` を実行して片付ける。
 - ブランチは短命に保つ。1セッションで merge まで到達できないなら bolt が大きすぎる。
 
