@@ -135,4 +135,74 @@ out=$(cd "$t/bare.git" && NEW_BOLT_NO_GH=1 "$SCRIPT" e-topic 2>&1); code=$?
 assert "bare リポジトリは exit 1" 1 "$code" "$out" "bare"
 rm -rf "$t"
 
+# ケース12: git 管理外の .env 系はメインの実体へのシンボリックリンクとして worktree に置く。
+# テンプレート・管理下のファイル・.env 以外の無視ファイルはリンクしない
+t=$(mktemp -d); make_fixture_repo "$t/repo"
+printf '.env\n.env.*\n!.env.example\nsecret.txt\n' > "$t/repo/.gitignore"
+printf 'X=1\n' > "$t/repo/.env.example"
+git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m env
+mkdir -p "$t/repo/data/private"
+echo 'A=1' > "$t/repo/.env"; echo 'B=1' > "$t/repo/data/private/.env"; echo 'C=1' > "$t/repo/.env.local"
+echo 'D=1' > "$t/repo/.env.sample"; echo 's' > "$t/repo/secret.txt"
+mkdir -p "$t/repo/.worktree/old" "$t/repo/node_modules/pkg"
+echo 'E=1' > "$t/repo/.worktree/old/.env"; echo 'F=1' > "$t/repo/node_modules/pkg/.env"
+out=$(cd "$t/repo" && "$SCRIPT" env-topic 5 2>&1); code=$?
+assert ".env がある状態で exit 0" 0 "$code" "$out" "リンク: .env"
+w="$t/repo/.worktree/5-env-topic"
+real=$(cd "$t/repo" && pwd -P)  # macOS の mktemp は /var → /private/var のシンボリックリンク経由になる
+for f in .env data/private/.env .env.local; do
+  [ -L "$w/$f" ] && [ "$(readlink "$w/$f")" = "$real/$f" ] && echo "PASS: $f はメインへのリンク" || { echo "FAIL: $f がリンクでない"; FAILED=1; }
+done
+[ ! -e "$w/.env.sample" ] && echo "PASS: テンプレートはリンクしない" || { echo "FAIL: .env.sample がある"; FAILED=1; }
+[ ! -e "$w/secret.txt" ] && echo "PASS: .env 以外の無視ファイルはリンクしない" || { echo "FAIL: secret.txt がある"; FAILED=1; }
+[ -f "$w/.env.example" ] && [ ! -L "$w/.env.example" ] && echo "PASS: 管理下の .env.example は通常ファイル" || { echo "FAIL: .env.example の扱い"; FAILED=1; }
+[ ! -e "$w/.worktree" ] && echo "PASS: 他の worktree の中身はリンクしない" || { echo "FAIL: .worktree がある"; FAILED=1; }
+[ ! -e "$w/node_modules" ] && echo "PASS: node_modules の中はリンクしない" || { echo "FAIL: node_modules がある"; FAILED=1; }
+rm -rf "$t"
+
+# ケース13: ignore 規則に載っていない未追跡の .env もリンクし、空白を含むパスも扱える
+t=$(mktemp -d); make_fixture_repo "$t/repo"
+mkdir -p "$t/repo/dir with space"
+echo 'A=1' > "$t/repo/.env.local"; echo 'B=1' > "$t/repo/dir with space/.env"
+out=$(cd "$t/repo" && "$SCRIPT" plain-topic 6 2>&1); code=$?
+assert "ignore 規則なしで exit 0" 0 "$code" "$out"
+w="$t/repo/.worktree/6-plain-topic"; real=$(cd "$t/repo" && pwd -P)
+for f in .env.local "dir with space/.env"; do
+  [ -L "$w/$f" ] && [ "$(readlink "$w/$f")" = "$real/$f" ] && echo "PASS: $f はメインへのリンク" || { echo "FAIL: $f がリンクでない"; FAILED=1; }
+done
+rm -rf "$t"
+
+# ケース14: worktree に既にある同名のファイル・リンク切れのリンクは上書きしない
+# (HEAD に残したまま index から外すと、メインでは未追跡・worktree では checkout される)
+t=$(mktemp -d); make_fixture_repo "$t/repo"
+echo 'HEAD=1' > "$t/repo/.env"; ln -s nowhere "$t/repo/.env.dev"
+git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m tracked-env
+git -C "$t/repo" rm -q --cached .env .env.dev
+out=$(cd "$t/repo" && "$SCRIPT" keep-topic 7 2>&1); code=$?
+assert "既存エントリがあっても exit 0" 0 "$code" "$out"
+w="$t/repo/.worktree/7-keep-topic"
+[ -f "$w/.env" ] && [ ! -L "$w/.env" ] && grep -qx 'HEAD=1' "$w/.env" && echo "PASS: 既存の通常ファイルを残す" || { echo "FAIL: 既存の .env が置き換わった"; FAILED=1; }
+[ -L "$w/.env.dev" ] && [ "$(readlink "$w/.env.dev")" = "nowhere" ] && echo "PASS: 既存のリンク切れリンクを残す" || { echo "FAIL: 既存の .env.dev が置き換わった"; FAILED=1; }
+rm -rf "$t"
+
+# ケース15: リンクを作れないときは非ゼロで終わり、対象のパスを示す
+# (worktree では cfg が通常ファイルとして checkout されるため cfg/.env を作れない)
+t=$(mktemp -d); make_fixture_repo "$t/repo"
+echo 'file' > "$t/repo/cfg"
+git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m cfg-file
+git -C "$t/repo" rm -q --cached cfg && rm "$t/repo/cfg" && mkdir "$t/repo/cfg" && echo 'A=1' > "$t/repo/cfg/.env"
+out=$(cd "$t/repo" && "$SCRIPT" fail-topic 8 2>&1); code=$?
+assert "リンク失敗で exit 1" 1 "$code" "$out" "cfg/.env"
+rm -rf "$t"
+
+# ケース16: worktree 側の途中のディレクトリがリンクなら、その先(worktree の外)には作らず非ゼロで終わる
+t=$(mktemp -d); make_fixture_repo "$t/repo"; mkdir -p "$t/outside"
+ln -s "$t/outside" "$t/repo/cfg"
+git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m cfg-link
+git -C "$t/repo" rm -q --cached cfg && rm "$t/repo/cfg" && mkdir "$t/repo/cfg" && echo 'A=1' > "$t/repo/cfg/.env"
+out=$(cd "$t/repo" && "$SCRIPT" outside-topic 9 2>&1); code=$?
+assert "途中がリンクなら exit 1" 1 "$code" "$out" "cfg/.env"
+[ ! -e "$t/outside/.env" ] && [ ! -L "$t/outside/.env" ] && echo "PASS: worktree の外に作らない" || { echo "FAIL: worktree の外にリンクができた"; FAILED=1; }
+rm -rf "$t"
+
 [ $FAILED -eq 0 ] && echo "ALL TESTS PASSED" || { echo "TESTS FAILED"; exit 1; }
