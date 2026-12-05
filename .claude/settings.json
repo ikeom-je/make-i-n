@@ -1,6 +1,23 @@
 {
   "permissions": {
     "allow": [
+      "Read(./**)",
+      "Bash(git rev-parse:*)",
+      "Bash(git worktree list:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(./tools/check-links.sh)",
+      "Bash(./tools/test-check-links.sh)",
+      "Bash(./tools/test-new-bolt.sh)",
+      "Bash(./tools/test-search-knowledge.sh)",
+      "Bash(./tools/search-knowledge.sh:*)",
+      "Bash(tools/search-knowledge.sh:*)",
+      "Bash(npm test)",
+      "Bash(npm run validate)",
+      "Bash(npm run -s validate)",
+      "Bash(agy models)",
+      "Bash(agy --version)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
@@ -20,7 +37,11 @@
       "Bash(git reset --hard:*)",
       "Read(.env)",
       "Read(.env.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
       "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/credentials*.json)",
       "Read(**/secrets/**)"
     ]
   }

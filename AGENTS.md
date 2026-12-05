@@ -107,6 +107,7 @@ Antigravity はモデルID自体に effort を含む(`agy models` で一覧)。�
 | プロセス全体・フェーズ判定 | [docs/process/lifecycle.md](docs/process/lifecycle.md) |
 | 案件に合わせてワークフローを選ぶ | [docs/process/workflows.md](docs/process/workflows.md) |
 | 委譲・CLI 使い分け・役割の責務 | [.claude/skills/cli-routing/SKILL.md](.claude/skills/cli-routing/SKILL.md) |
+| コマンドを書く前(承認待ち・権限エラーで止めない書き方。読み書きはリポジトリ配下で完結させる) | [cli-routing](.claude/skills/cli-routing/SKILL.md) の「権限で止まらないコマンドの書き方」 |
 | 各CLIのベストプラクティス | [docs/process/cli-best-practices.md](docs/process/cli-best-practices.md) |
 | 編成の見直し案を作る | [.claude/skills/roster-review/SKILL.md](.claude/skills/roster-review/SKILL.md) |
 | 外部スキルを探す・導入する | [.claude/skills/skill-install/SKILL.md](.claude/skills/skill-install/SKILL.md) |
