@@ -28,10 +28,12 @@ data/<private|example>/
 profile は `profile.(yaml|json|md)` と `profile/<key>.<ext>`(ファイル名がキー)を合成し、`"@file:<path>"` で任意ファイルを取り込める。
 - **profile**: `name / affiliation / role / tagline / timeline[] / highlights{id} / messages{id} / narration / media{slot}`。
   テキストは `{ja, en}` か単一文字列。
+  timeline の各項目は `period / org / title / badge / items[] / highlight / image`(`image` は media スロット名。1件でもあれば全項目に同じ高さの画像枠を出す)。
 - **talk**: `id / title / theme / defaultLang / order / sections[]`。section は
   `component / variant / size(s|m|l|full) / emphasis / id / notes / props`。
   props の `"$.path"` は profile への参照で、描画前に実データへ解決する。
-- **media slot**: `kind(image|video|music|tts) / file / poster / prompt / text / voice / aspectRatio`。
+- **media slot**: `kind(image|video|music|tts) / file / poster / prompt / text / voice / aspectRatio / fit(cover|contain)`。
+  `fit: contain` はロゴ向け(切り取らずに収める)。PPTX は元画像の縦横比を `aspectRatio` から取る。
   `generated/manifest.json` に同じスロット名の生成物があればそちらを優先(実在するファイルだけ採用)。
 
 ## コンポーネント契約
