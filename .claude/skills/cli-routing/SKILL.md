@@ -100,12 +100,46 @@ Antigravity はモデルID(`gemini-3.8-flash-high` のように effort を含む
 
 ```bash
 # Codex: 標準入力を閉じる(</dev/null)。閉じないとバックグラウンド実行で入力待ちのまま止まる
-codex exec -m gpt-6.1-sol -c model_reasoning_effort='"high"' -s workspace-write "<指示>" </dev/null
-codex exec -m gpt-6.1-sol -c model_reasoning_effort='"medium"' -s read-only "<レビュー依頼>" </dev/null
+# -c の値は TOML として読めなければ文字列として扱われるので、effort に引用符は要らない
+codex exec -s workspace-write -m gpt-6.1-sol -c model_reasoning_effort=high "<指示>" </dev/null
+codex exec -s read-only -m gpt-6.1-sol -c model_reasoning_effort=medium "<レビュー依頼>" </dev/null
 # Antigravity: 使えるモデルIDは agy models で確かめる
+# レビューは --mode plan(読み取りはでき、書き込みは承認待ちで実行されない)
 # -p はフラグ列の最後に置く(前に置くと次のフラグをプロンプトとして読む)
-agy --model gemini-4-hydrogen-high -p "<レビュー依頼>"
+agy --mode plan --model gemini-4-hydrogen-high -p "<レビュー依頼>" </dev/null
 ```
+
+#### 権限で止まらないコマンドの書き方
+
+承認待ち・権限エラーで作業が止まらないよう、Claude Code から呼ぶコマンドは次の形にする
+(書き込まない検証スクリプトと参照系は [.claude/settings.json](../../settings.json) で許可済み。
+`codex exec` / `agy` の委譲は `-o` 等で書き込めて子プロセスに秘密情報の deny も効かないため、
+共有設定では許可しない。承認を省きたい人は個人の `.claude/settings.local.json` に自己責任で足す):
+
+- **読み書きはリポジトリ配下で完結させる** — worktree は `.worktree/<名前>/...` のパスで読む。
+  `../` やリポジトリ外の絶対パスは読み取りブロックで止まる。一時ファイルはセッションの
+  scratchpad かリポジトリ内の無視済みディレクトリに置く。
+- **ファイルの中身は Read ツールで読む** — `cat`・`sed -n`・`head` はシェルの許可が要る。
+- **作業中に削除しない** — `rm -rf` は deny で拒否され、`rm`・`rmdir` は確認待ちになる。
+  一時ファイルは scratchpad に置いて残し、削除が要るものは最後にまとめて人間に依頼するか
+  `git worktree remove` 等の専用コマンドで行う。
+- **長い本文はファイル経由で渡す** — issue・PR 本文は Write で書いて `--body-file`、
+  コミットは `git commit -F <ファイル>`。`"$(cat <<'EOF' ...)"` の埋め込みは解析できず確認が出る。
+- **引用符入りの展開を避ける** — `${...}` と引用符の組み合わせ(`'"high"'` のような引用符の
+  入れ子を含む)は「brace with quote character」として毎回確認が出る。値は引用符なしで書き、
+  複雑な処理はスクリプトファイルにして実行する。
+- **連結を減らす** — 許可は `git status` のような前置一致なので、`&&`・`;`・パイプで繋ぐと
+  1つでも許可外のコマンドが混ざれば全体が確認待ちになる(`git -C <パス> ...` も前置一致しない)。
+  1呼び出し1コマンドを基本にし、worktree の作業は Claude Code の作業ディレクトリを
+  その worktree に移してから行う(worktree には AGENTS.md を含む全ファイルがあるので、
+  移した後はメイン側を `../../` で読まない)。
+- **agy にはシェルを使わせない** — ヘッドレスではシェルコマンドの許可を求められず自動拒否され、
+  出力が空になる。レビュー依頼には「シェルコマンドは使わず、ファイル読み取りツールだけを使う」と書き、
+  差分は `docs/work/<topic>/` にファイルとして置いてパスで渡す。
+  make-i-n では「テストは指揮者が実行済み。`npm test` などは実行しない」とも書く(worktree で
+  agy が `npm test` を起動し、タイムアウトまで結果が出なかった — [insights](../../../docs/knowledge/insights.md))。
+
+#### 委譲の経路
 
 - **Codex へ**: `codex-worker` subagent([.claude/agents/codex-worker.md](../../agents/codex-worker.md))、
   またはレビューなら mcp__codex__codex(read-only)。`model` パラメータにモデル、
@@ -130,8 +164,8 @@ MCP・プラグイン・subagent 機構が無い環境では、対象CLIのヘ�
 | 呼び出し先 | コマンド例(バージョンにより異なる。交代時の実案件検証で要確認) |
 |---|---|
 | Claude | `claude -p --model <モデル> "<指示>"` |
-| Codex | `codex exec -m <モデル> -c model_reasoning_effort='"<effort>"' "<指示>" </dev/null`(read-only レビューは `-s read-only`) |
-| Antigravity | `agy --model <モデルID> -p "<指示>"`(または環境のラッパー。Web検索系は yolo/承認オプションが必要な場合あり) |
+| Codex | `codex exec -m <モデル> -c model_reasoning_effort=<effort> "<指示>" </dev/null`(read-only レビューは `-s read-only`) |
+| Antigravity | `agy [--mode plan] --model <モデルID> -p "<指示>" </dev/null`(レビューは `--mode plan` を `-p` より前に付ける。または環境のラッパー。Web検索系は yolo/承認オプションが必要な場合あり) |
 | DeepSeek Harness | `ollama launch dsh --model <モデル>` または `npx @deepseek-ai/dsh` で起動し、起動後に指示を渡す(ヘッドレス実行と AGENTS.md の自動読み込みは未確認。developer preview のため互換性が変わりうる。指示の型どおり先頭で AGENTS.md を読ませる) |
 
 - 指示の型: 「まず AGENTS.md を読み、次に <エージェント定義のパス> の本文を役割として、
