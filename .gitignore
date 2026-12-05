@@ -175,4 +175,6 @@ test-e2e/screenshots/
 .DS_Store
 .worktree/
 .claude/settings.local.json
+.agent/allowlist.txt
+.claude/dir-access.managed.json
 .claude/scheduled_tasks.lock

@@ -111,18 +111,33 @@ agy --mode plan --model gemini-4-hydrogen-high -p "<レビュー依頼>" </dev/n
 
 #### 権限で止まらないコマンドの書き方
 
-承認待ち・権限エラーで作業が止まらないよう、Claude Code から呼ぶコマンドは次の形にする
-(書き込まない検証スクリプトと参照系は [.claude/settings.json](../../settings.json) で許可済み。
-`codex exec` / `agy` の委譲は `-o` 等で書き込めて子プロセスに秘密情報の deny も効かないため、
-共有設定では許可しない。承認を省きたい人は個人の `.claude/settings.local.json` に自己責任で足す):
+承認待ち・権限エラーで作業が止まらないよう、Claude Code から呼ぶコマンドは次の形にする。
+権限は **credentials・PII の読み込みと、外部送信・push の可能性があるときだけ確認し、それ以外は
+自動実行**にする([.claude/settings.json](../../settings.json))。調査→要件→クラウドへのデプロイ→検証を
+一気に進め、後から人間が確認する運用のため、デプロイ・削除・`sudo` も止めない。
+Bash 全般・どこでもの読み取り・リポジトリとホーム配下と /tmp への書き込みは allow。確認は、
+`git push`・PR のマージ・秘密情報(`.env`・鍵・credentials・`~/.ssh` 等)の読み書きを権限ルールの ask で、
+Bash の表記ゆれ(`git -C <dir> push`・`cat .env`・`curl -d`・`scp host:` など)を PreToolUse フック
+[tools/guard-bash.sh](../../../tools/guard-bash.sh) で拾う。確認が出たらそれは critical な操作なので、
+人間の承認を待つ。
 
-- **読み書きはリポジトリ配下で完結させる** — worktree は `.worktree/<名前>/...` のパスで読む。
-  `../` やリポジトリ外の絶対パスは読み取りブロックで止まる。一時ファイルはセッションの
-  scratchpad かリポジトリ内の無視済みディレクトリに置く。
-- **ファイルの中身は Read ツールで読む** — `cat`・`sed -n`・`head` はシェルの許可が要る。
-- **作業中に削除しない** — `rm -rf` は deny で拒否され、`rm`・`rmdir` は確認待ちになる。
-  一時ファイルは scratchpad に置いて残し、削除が要るものは最後にまとめて人間に依頼するか
-  `git worktree remove` 等の専用コマンドで行う。
+- **権限のスコープはリストで登録する** — 書き込みは既定でリポジトリ配下(一時ファイルは
+  セッションの scratchpad かリポジトリ内の無視済みディレクトリ)。リポジトリ外は、守るものを
+  `.agent/denylist.txt`、書き込みや委譲先に渡すディレクトリを `.agent/allowlist.txt`(`rw`)に
+  登録し、`./tools/dir-access.sh sync` で Claude Code の設定に反映する。リポジトリ外の読み取りは
+  denylist に無ければ止めない(Claude Code の `blockReadsOutsideWorkingDirectories` を有効に
+  している環境では、allowlist に載せた範囲だけが読める)。
+  - **denylist のパスはどの CLI でも読まない・書かない**。Claude Code の deny は Read/Edit
+    ツールにしか効かず、シェル(`cat`・`grep`・`find`)や Codex・agy には強制されない。
+    リポジトリ外をシェルや委譲先で扱う前に `./tools/dir-access.sh allowed <パス>` で判定する
+    (`deny` なら扱わない、`none` なら allowlist に無い)。
+  - Codex・agy にリポジトリ外を扱わせるときは Bash 経路で呼び、`./tools/dir-access.sh args codex`
+    (`-s workspace-write` の委譲用。rw のみ)/ `args agy` の出力を引数としてそのまま書き写す
+    (`$(...)` で埋め込まない — 確認待ちになる)。MCP・subagent 経由では `--add-dir` を渡せない。
+- **ファイルの中身は Read ツールで読む** — 差分の表示が短く、秘密情報の ask も効く(シェルでは
+  フックの文字列判定だけになる)。
+- **削除は止めない** — 一時ファイルは scratchpad に置く。worktree の片付けは `git worktree remove` を使う
+  (`rm -rf` で消すと git の管理情報が残る)。
 - **長い本文はファイル経由で渡す** — issue・PR 本文は Write で書いて `--body-file`、
   コミットは `git commit -F <ファイル>`。`"$(cat <<'EOF' ...)"` の埋め込みは解析できず確認が出る。
 - **引用符入りの展開を避ける** — `${...}` と引用符の組み合わせ(`'"high"'` のような引用符の

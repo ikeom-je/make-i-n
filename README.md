@@ -114,6 +114,23 @@ npm test
 BASE_URL=http://127.0.0.1:8080 npm run test:e2e
 ```
 
+## AI エージェントの権限設定(開発用)
+
+開発ルールは [AGENTS.md](AGENTS.md)(dot-agent 由来)。Claude Code の権限は
+`.claude/settings.json` で、**秘密情報(`.env`・鍵・credentials など)の読み書きと、外部送信・`git push`・
+PR のマージのときだけ確認**し、それ以外は自動実行にしています。Bash の表記ゆれやデータ送信は
+PreToolUse フック `tools/guard-bash.sh` が確認にします。`data/private/` の自己紹介データ(`.env` 以外)は
+対話で読み書きする前提なので確認の対象外です。
+
+- 認証情報は `.env` 系(`data/private/.env` を含む)に集め、プログラムが環境変数として読みます。
+  エージェントは `.env` の中身を読みません。
+- リポジトリ外の権限は `.agent/denylist.txt`(コミット済み)と `.agent/allowlist.txt`
+  (`.agent/allowlist.example.txt` をコピーして作る。gitignore 済み)に1行1パスで登録し、
+  clone 直後とリストを変えたとき(手動で作った worktree ではその中でも)`./tools/dir-access.sh sync` で
+  `.claude/settings.local.json` に反映します。
+- `tools/new-bolt.sh` で作った worktree には、`.env` 系・`.claude/settings.local.json`・`.agent/allowlist.txt` が
+  メインへのシンボリックリンクで置かれるので、メインで反映済みなら worktree での sync は要りません。
+
 ## 構成
 
 ```
