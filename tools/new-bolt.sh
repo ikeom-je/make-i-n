@@ -75,8 +75,9 @@ fi
 
 git worktree add "$WORKTREE" -b "$BRANCH" || { echo "エラー: worktree の作成に失敗しました" >&2; exit 1; }
 
-# 認証などは .env に集めた環境変数で行うため、メインにある git 管理外の .env 系を worktree に
-# シンボリックリンクで置く。コピーしないのは、内容の分岐と秘密情報の複製を避けるため。中身は読まない。
+# git 管理外の個人ファイル(.env 系・.claude/settings.local.json・.agent/allowlist.txt)は worktree に
+# 引き継がれないので、メインの実体へのシンボリックリンクで置く。認証などは .env に集めた環境変数で行う。
+# コピーしないのは、内容の分岐と秘密情報の複製を避けるため。中身は読まない。
 # --exclude-standard を付けないのは、ignore 規則に載っていない未追跡の .env も対象にするため。
 # 一覧は一時ファイル経由で読む(パイプにすると while が子シェルで動き、失敗を親に返せない)。
 ENV_LIST=$(mktemp) || { echo "エラー: 一時ファイルを作成できません" >&2; exit 1; }
@@ -88,7 +89,7 @@ LINK_FAILED=0
 while IFS= read -r -d '' f; do
   case "/$f" in
     */.worktree/*|*/node_modules/*) continue ;;
-    */.env|*/.env.*) ;;
+    */.env|*/.env.*|/.claude/settings.local.json|/.agent/allowlist.txt) ;;
     *) continue ;;
   esac
   case "$f" in *.example|*.sample|*.template) continue ;; esac
@@ -106,14 +107,14 @@ while IFS= read -r -d '' f; do
   done
   set +f; IFS=$OLD_IFS
   if [ "$via_link" -eq 1 ]; then
-    echo "エラー: .env のリンク先の途中がシンボリックリンクのため作成しません: $f" >&2
+    echo "エラー: リンク先の途中がシンボリックリンクのため作成しません: $f" >&2
     LINK_FAILED=1
     continue
   fi
   if mkdir -p "$(dirname "$dest")" && ln -s "$REPO_ROOT/$f" "$dest"; then
     echo "リンク: $f -> メインの作業ツリー"
   else
-    echo "エラー: .env のリンクを作成できません: $f" >&2
+    echo "エラー: 個人ファイルのリンクを作成できません: $f" >&2
     LINK_FAILED=1
   fi
 done < "$ENV_LIST"

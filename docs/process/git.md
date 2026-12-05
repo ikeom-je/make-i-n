@@ -24,12 +24,16 @@
   - リポジトリ外に置かない: どの CLI でも作業ディレクトリの外になり、サンドボックスや
     権限設定で毎回の承認や拒否が起きる。`.claude/` 配下にも置かない(Claude Code 以外の
     CLI も同じ worktree を使う)。
+    (作業場所の規約であり、リポジトリ外の参照の許可は別。`.agent/allowlist.txt` で指定する —
+    [cli-routing](../../.claude/skills/cli-routing/SKILL.md) の「権限で止まらないコマンドの書き方」)
   - `.worktree/` は Git の追跡から外す(テンプレートの .gitignore に記載済み。無い
     プロジェクトでは new-bolt.sh が `.git/info/exclude` に追記する)。
-  - git 管理外の `.env` 系(`.env`・`.env.*`。テンプレートは除く)は、new-bolt.sh がメインの実体への
-    シンボリックリンクとして worktree に置く。認証などは `.env` に集めた環境変数で行い、コピーは
-    作らない(内容の分岐と秘密情報の複製を避ける)。手動で作った worktree では
-    `ln -s <メインの絶対パス>/.env .env` のように張る。
+  - git 管理外の個人ファイル(`.env`・`.env.*`(テンプレートは除く。`data/private/.env` のような
+    下位のものも含む)・`.claude/settings.local.json`・`.agent/allowlist.txt`)は worktree に引き継がれない
+    ため、`tools/new-bolt.sh` がメイン側へのシンボリックリンクを作る(コピーしない — 秘密情報の複製と
+    更新のずれを防ぐ)。これで実行・検証・修正・commit・PR を worktree の中だけで完結させる。`.env` は
+    プログラムが環境変数として読むためのもので、エージェントは中身を読まない(ask はリンク経由のパスにも
+    効く)。手動で作った worktree では `ln -s <メインの絶対パス>/.env .env` のように張る。
   - merge 後にメインのリポジトリ直下で `git worktree remove .worktree/<名前>` を実行して片付ける。
 - ブランチは短命に保つ。1セッションで merge まで到達できないなら bolt が大きすぎる。
 

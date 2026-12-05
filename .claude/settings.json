@@ -1,48 +1,70 @@
 {
   "permissions": {
     "allow": [
-      "Read(./**)",
-      "Bash(git rev-parse:*)",
-      "Bash(git worktree list:*)",
-      "Bash(gh issue view:*)",
-      "Bash(gh pr view:*)",
-      "Bash(gh pr diff:*)",
-      "Bash(./tools/check-links.sh)",
-      "Bash(./tools/test-check-links.sh)",
-      "Bash(./tools/test-new-bolt.sh)",
-      "Bash(./tools/test-search-knowledge.sh)",
-      "Bash(./tools/search-knowledge.sh:*)",
-      "Bash(tools/search-knowledge.sh:*)",
-      "Bash(npm test)",
-      "Bash(npm run validate)",
-      "Bash(npm run -s validate)",
-      "Bash(agy models)",
-      "Bash(agy --version)",
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git branch:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(git checkout:*)",
-      "Bash(git stash:*)",
-      "Bash(ls:*)",
-      "Bash(find:*)",
-      "Bash(grep:*)",
-      "Bash(mkdir:*)"
+      "Bash",
+      "Read",
+      "Edit(./**)",
+      "Edit(~/**)",
+      "Edit(//tmp/**)",
+      "Edit(//private/tmp/**)",
+      "WebFetch",
+      "WebSearch"
     ],
-    "deny": [
-      "Bash(rm -rf:*)",
-      "Bash(git push --force:*)",
-      "Bash(git reset --hard:*)",
-      "Read(.env)",
-      "Read(.env.*)",
-      "Read(**/.env)",
-      "Read(**/.env.*)",
-      "Read(**/*.pem)",
-      "Read(**/*.key)",
-      "Read(**/credentials*.json)",
-      "Read(**/secrets/**)"
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh pr merge:*)",
+      "Read(//**/.env)",
+      "Read(//**/.env.*)",
+      "Read(//**/*.pem)",
+      "Read(//**/*.key)",
+      "Read(//**/*credentials*.json)",
+      "Read(//**/secrets/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.kube/**)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.netrc)",
+      "Read(~/Library/Keychains/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Edit(//**/.env)",
+      "Edit(//**/.env.*)",
+      "Edit(//**/*.pem)",
+      "Edit(//**/*.key)",
+      "Edit(//**/*credentials*.json)",
+      "Edit(//**/secrets/**)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.aws/**)",
+      "Edit(~/.gnupg/**)",
+      "Edit(~/.config/gcloud/**)",
+      "Edit(~/.kube/**)",
+      "Edit(~/.docker/config.json)",
+      "Edit(~/.netrc)",
+      "Edit(~/Library/Keychains/**)",
+      "Edit(~/.claude/.credentials.json)",
+      "Read(~/.npmrc)",
+      "Edit(~/.npmrc)",
+      "Read(~/.pypirc)",
+      "Edit(~/.pypirc)",
+      "Read(~/.git-credentials)",
+      "Edit(~/.git-credentials)",
+      "Read(~/.config/gh/**)",
+      "Edit(~/.config/gh/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/guard-bash.sh",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

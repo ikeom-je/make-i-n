@@ -56,7 +56,7 @@ https://note.com/hataraiku/n/n70ca8c2e217a (2026-07-25取得)+
 | **探索→計画→実装→コミット**。ただし小さく明確な修正は計画を省略 | lifecycle のフェーズ(spec→plan→実装)がこの型。省略判断は [workflows.md](workflows.md) のプロファイルと lifecycle の省略ルール |
 | プロンプトは具体的に: ファイル・制約・既存パターンを指す | 委譲の必須3点(spec/plan のパスと完了条件を書面で渡す) |
 | **CLAUDE.md は短く**、広く適用されるもののみ。ドメイン知識はスキルへ。「削るとClaudeが間違えるか?」で査定 | AGENTS.md 単一ソース+「該当作業時に読む」参照表の設計根拠。AGENTS.md が肥大化したらこの基準で削る bolt を回す |
-| 権限は allowlist / sandbox で中断を減らしつつ制御 | `.claude/settings.json`(安全側の例)。破壊的操作 deny は維持 |
+| 権限は credentials・PII と外部送信・push だけ確認し、それ以外は自動実行 | `.claude/settings.json` + `tools/guard-bash.sh`(PreToolUse フック) |
 | 2回修正して直らないコンテキストは汚れている。クリアしてより良いプロンプトで再開 | `max_fix_loops` の思想と同じ。打ち切り時は issue に記録してエスカレーション |
 | 新しいコンテキストのレビュアー(Writer/Reviewer 分離・敵対的レビュー)。ただし指摘の全採用は過剰設計を生む | [cross-review](../../.claude/skills/cross-review/SKILL.md) の別モデル原則+指揮者の採否判断(盲目的全反映の禁止) |
 | 大きい機能は先にインタビューさせて仕様化し、実装は新セッションで | 上流フェーズ(prfaq/spec)で人間に問いを立てる運用。仕様は自己完結(関連ファイル・非スコープ・検証手順)にする |
