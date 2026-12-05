@@ -32,7 +32,7 @@ test('セクションは talk の順序どおりに並び、コンポーネン�
 });
 
 test('強調指定された経歴項目はハイライト表示になる', () => {
-  assert.equal((html('ja').match(/tl-item is-highlight/g) ?? []).length, 1);
+  assert.equal((html('ja').match(/class="tl-item[^"]*\bis-highlight\b/g) ?? []).length, 1);
 });
 
 test('メディアが未生成のスロットはプレースホルダーになり、音声ボタンは無効になる', () => {

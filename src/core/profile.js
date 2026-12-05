@@ -22,5 +22,17 @@ export function validateProfile(profile) {
   };
   walk(profile, '');
   for (const ref of collectBrokenRefs(profile.media ?? {}, profile)) errors.push(`media: profile に参照先がありません ${ref}`);
+  // PPTX は元画像の縦横比を aspectRatio から取るため、無いと 16:9 とみなされてロゴが歪む。
+  const media = profile.media ?? {};
+  const noRatio = new Set();
+  for (const [i, it] of (Array.isArray(profile.timeline) ? profile.timeline : []).entries()) {
+    if (!it?.image) continue;
+    const slot = Object.hasOwn(media, it.image) ? media[it.image] : null;
+    if (!slot) errors.push(`timeline[${i}].image: media に "${it.image}" がありません`);
+    else if (slot.kind !== 'video' && !slot.aspectRatio && !noRatio.has(it.image)) {
+      noRatio.add(it.image);
+      errors.push(`media.${it.image}: 経歴の画像には aspectRatio(元画像の縦横比 例 "1280:720")が必要です(PPTX で歪まないように)`);
+    }
+  }
   return { ok: errors.length === 0, errors };
 }

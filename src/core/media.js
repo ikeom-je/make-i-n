@@ -21,6 +21,8 @@ export function mergeMedia(profileMedia = {}, manifest = {}, fileExists = () => 
       text: gen?.text ?? def.text ?? '',
       voice: def.voice ?? 'Puck',
       aspectRatio: def.aspectRatio ?? '16:9',
+      // ロゴは切り取ると読めなくなるため contain を選べる。既定は枠いっぱいに切り取る cover。
+      fit: def.fit === 'contain' ? 'contain' : 'cover',
       label: def.label ?? slot,
       updatedAt: gen?.createdAt ?? null,
     };
