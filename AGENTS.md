@@ -96,6 +96,7 @@ Antigravity はモデルID自体に effort を含む(`agy models` で一覧)。�
 - intent.md に無い変更を diff に混ぜる(発見したら分割)
 - テストを弱める修正(skip・アサーション緩和・無断モック化・環境の書き換え)で通す
 - 秘密情報(.env・鍵・トークン・顧客データ)を読む・コミットする・成果物や委譲プロンプトに貼る
+- `.agent/denylist.txt` のパスを読む・書く(どの CLI・シェル経由でも。判定は `tools/dir-access.sh allowed`)
 - 外部スキル・エージェント定義を、検査(skill-scanner)と人間の承認なしに導入する
   ([skill-install](.claude/skills/skill-install/SKILL.md))
 
@@ -107,7 +108,7 @@ Antigravity はモデルID自体に effort を含む(`agy models` で一覧)。�
 | プロセス全体・フェーズ判定 | [docs/process/lifecycle.md](docs/process/lifecycle.md) |
 | 案件に合わせてワークフローを選ぶ | [docs/process/workflows.md](docs/process/workflows.md) |
 | 委譲・CLI 使い分け・役割の責務 | [.claude/skills/cli-routing/SKILL.md](.claude/skills/cli-routing/SKILL.md) |
-| コマンドを書く前(承認待ち・権限エラーで止めない書き方。読み書きはリポジトリ配下で完結させる) | [cli-routing](.claude/skills/cli-routing/SKILL.md) の「権限で止まらないコマンドの書き方」 |
+| コマンドを書く前(承認待ち・権限エラーで止めない書き方。リポジトリ外の権限スコープは `.agent/denylist.txt` / `allowlist.txt` で登録) | [cli-routing](.claude/skills/cli-routing/SKILL.md) の「権限で止まらないコマンドの書き方」 |
 | 各CLIのベストプラクティス | [docs/process/cli-best-practices.md](docs/process/cli-best-practices.md) |
 | 編成の見直し案を作る | [.claude/skills/roster-review/SKILL.md](.claude/skills/roster-review/SKILL.md) |
 | 外部スキルを探す・導入する | [.claude/skills/skill-install/SKILL.md](.claude/skills/skill-install/SKILL.md) |
@@ -139,6 +140,9 @@ Antigravity はモデルID自体に effort を含む(`agy models` で一覧)。�
 - e2e(任意・サーバー起動中): `BASE_URL=http://127.0.0.1:8080 npm run test:e2e`
 - **分離原則**: リポジトリはフレームワーク(パーツ・表現・ビュー・言語)のみ。個人データ・credentials・非公開データは
   すべて `data/private/`(git 管理外。`.env` も `data/private/.env`。テンプレートは .env.example)
+- **認証は環境変数で**: credentials は `.env` に集め、プログラムが環境変数として読む。エージェントは `.env` の
+  中身を読まず、コマンド経由で参照させる。worktree の `.env` はメインの実体へのシンボリックリンク
+  (`tools/new-bolt.sh` が作る。コピーしない)
 - 自己紹介の内容を本人と対話して集めるとき: [docs/intake.md](docs/intake.md)(Claude Code は `intro-intake` skill)。
   `npm run intake -- init|note|check` / `npm run intake:build`
 - ドキュメントのリンク検証: `./tools/check-links.sh && ./tools/test-check-links.sh`

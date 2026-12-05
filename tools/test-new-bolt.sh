@@ -205,4 +205,23 @@ assert "途中がリンクなら exit 1" 1 "$code" "$out" "cfg/.env"
 [ ! -e "$t/outside/.env" ] && [ ! -L "$t/outside/.env" ] && echo "PASS: worktree の外に作らない" || { echo "FAIL: worktree の外にリンクができた"; FAILED=1; }
 rm -rf "$t"
 
+# ケース17: .claude/settings.local.json と .agent/allowlist.txt もメインへのリンクにし、
+# 同名でも別の場所にあるファイルはリンクしない
+t=$(mktemp -d); make_fixture_repo "$t/repo"
+printf '.claude/settings.local.json\n.agent/allowlist.txt\n' > "$t/repo/.gitignore"
+git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m ignore
+mkdir -p "$t/repo/.claude" "$t/repo/.agent" "$t/repo/sub/.claude" "$t/repo/sub/.agent"
+echo '{}' > "$t/repo/.claude/settings.local.json"; echo '~/x' > "$t/repo/.agent/allowlist.txt"
+echo '{}' > "$t/repo/sub/.claude/settings.local.json"; echo '~/y' > "$t/repo/sub/.agent/allowlist.txt"
+out=$(cd "$t/repo" && "$SCRIPT" personal-topic 10 2>&1); code=$?
+assert "個人ファイルありで exit 0" 0 "$code" "$out"
+w="$t/repo/.worktree/10-personal-topic"; real=$(cd "$t/repo" && pwd -P)
+for f in .claude/settings.local.json .agent/allowlist.txt; do
+  [ -L "$w/$f" ] && [ "$(readlink "$w/$f")" = "$real/$f" ] && echo "PASS: $f はメインへのリンク" || { echo "FAIL: $f がリンクでない"; FAILED=1; }
+done
+for f in sub/.claude/settings.local.json sub/.agent/allowlist.txt; do
+  [ ! -e "$w/$f" ] && echo "PASS: 別の場所の $f はリンクしない" || { echo "FAIL: $f がある"; FAILED=1; }
+done
+rm -rf "$t"
+
 [ $FAILED -eq 0 ] && echo "ALL TESTS PASSED" || { echo "TESTS FAILED"; exit 1; }
