@@ -28,7 +28,7 @@ DeepSeek Harness 等)が使う場合:
 
 ## 担当の決め方
 
-1. タスクの**能力領域**を特定する(実装/バルク/調査/マルチモーダル生成/比較チェック/レビュー…)。
+1. タスクの**能力領域**を特定する(実装/バルク/調査/マルチモーダル生成/比較チェック・computer use/レビュー…)。
 2. [AGENTS.md のエージェント編成表](../../../AGENTS.md) でその領域の「担当」を引く
    (担当の定義はあの表が唯一。ここには書かない)。
 3. 下の損益分岐を超えるときだけ委譲する。超えないなら領域に関わらず自分でやる。
@@ -62,7 +62,7 @@ DeepSeek Harness 等)が使う場合:
 委譲先の失敗(空応答・エラー・タイムアウト)への対処:
 
 - 試行は**ひとつの委譲先につき合計 `max_delegation_retries` 回まで**
-  (ティア変更・プロンプト言い換えによる再試行も1回と数える)。
+  (次点モデルへの切り替え・プロンプト言い換えによる再試行も1回と数える)。
 - 上限に達したらその委譲先を諦め、**編成表(AGENTS.md)の「代替」列を左から順に**試す。
   代替経路も同じ上限で数える(失敗し続ける委譲先へのリトライ連打をしない)。
 - **同一委譲先内でも、モデルが非対応・エラー(例: 「要アップグレード」400エラー)なら
@@ -161,6 +161,7 @@ Bash の表記ゆれ(`git -C <dir> push`・`cat .env`・`curl -d`・`scp host:` 
 - **Codex へ**: `codex-worker` subagent([.claude/agents/codex-worker.md](../../agents/codex-worker.md))、
   またはレビューなら mcp__codex__codex(read-only)。`model` パラメータにモデル、
   `config` に `model_reasoning_effort` を指定し、非対応エラーなら次点を指定して再試行する。
+  画面・画像・スライドの比較チェックは上の `codex exec` の例のように画像を `-i` で渡す(モデルは AGENTS.md の表)。
 - **Antigravity へ**: `antigravity:delegate` スキル(または antigravity-delegate subagent)。
   Web調査は `antigravity:research`、クロスレビューは `antigravity:review`。
   `agy-delegate -m <モデルID>` で表のモデルを指定し、失敗時は次点を指定する
