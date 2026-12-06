@@ -104,7 +104,8 @@ Antigravity はモデルID(`gemini-4-neon-high` のように effort を含む。
 codex exec -s workspace-write -m gpt-6.2-sol -c model_reasoning_effort=high "<指示>" </dev/null
 codex exec -s read-only -m gpt-6.2-sol -c model_reasoning_effort=medium "<レビュー依頼>" </dev/null
 # 画面・画像・スライドの比較チェックは terra(画像は -i で渡す)
-codex exec -s read-only -m gpt-6.1-terra -c model_reasoning_effort=high -i "before.png" -i "after.png" "<比較の観点>" </dev/null
+# -i は可変長で後ろの引数をすべて画像として読むため、プロンプトは -i より前に置く
+codex exec -s read-only -m gpt-6.1-terra -c model_reasoning_effort=high "<比較の観点>" -i "before.png" -i "after.png" </dev/null
 # Antigravity: 使えるモデルIDは agy models で確かめる
 # レビューは --mode plan(読み取りはでき、書き込みは承認待ちで実行されない)
 # -p はフラグ列の最後に置く(前に置くと次のフラグをプロンプトとして読む)
