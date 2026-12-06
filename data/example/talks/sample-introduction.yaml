@@ -1,0 +1,17 @@
+# 自己紹介の最初の2枚(アイスブレイク)。1枚目は扉、2枚目に人物カード
+id: sample-introduction
+order: 4
+title: { ja: サンプル Introduction, en: Sample introduction }
+defaultLang: ja
+sections:
+  - component: cover
+    props:
+      images: [scene_work, portrait, scene_cooking, scene_cycling]
+  - component: profile-card
+    props:
+      photo: photo
+      career: $.timeline
+      interests: $.interests
+      hobbies: $.hobbies
+      trends: $.trends
+      family: $.family

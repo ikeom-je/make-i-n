@@ -8,8 +8,8 @@ AI エージェント(Claude Code / Codex / Gemini など)が本人と会話し�
 
 | ファイル | 形式 | 中身 |
 |---|---|---|
-| `data/private/profile.yaml` | YAML | 名前・所属・肩書・キャッチコピー・`links`(QR に出す URL)・`highlights`・`messages`・`media`(顔写真など) |
-| `data/private/profile/timeline.jsonl` | JSONL(1行1項目) | 学歴・職歴。`period` / `org`(大学名・学部・学科、会社名)/ `items`(キーワード)/ `badge` / `highlight` |
+| `data/private/profile.yaml` | YAML | 名前・所属・肩書・キャッチコピー・`links`(QR に出す URL)・`highlights`・`messages`・`media`(顔写真など)・人物カード用の `interests` / `hobbies` / `trends` / `family`(任意) |
+| `data/private/profile/timeline.jsonl` | JSONL(1行1項目) | 学歴・職歴。`period` / `org`(大学名・学部・学科、会社名)/ `short`(人物カード用の短い名前・任意)/ `items`(キーワード)/ `badge` / `highlight` |
 | `data/private/context/requests.jsonl` | JSONL(1行1件) | 会話で出た要望・表現の希望。`kind`: `intro` 紹介したいこと / `request` 要望 / `style` 表現・トーン / `avoid` 避けたいこと / `fact` 事実メモ |
 | `data/private/brief.md` | Markdown(frontmatter + `# ja` / `# en`) | 上を整理した要約。frontmatter の `talk` と `plan` から talk を生成する |
 | `data/private/talks/<id>.yaml` | YAML | `npm run intake:build` が brief.md から生成 |
@@ -37,7 +37,7 @@ AI エージェント(Claude Code / Codex / Gemini など)が本人と会話し�
    | 6 | いま一番伝えたい数字・トピック | profile.yaml `highlights` |
    | 7 | 聞き終わった人にしてほしいこと(採用・相談・つながる)と締めの言葉 | brief.md `goal`、profile.yaml `messages.cta` |
    | 8 | QR で案内したいリンク(LinkedIn・GitHub・X・ORCID・Eight など) | profile.yaml `links` |
-   | 9 | 顔写真(ファイルの場所) | `media/` に置き、profile.yaml `media.photo.file` |
+   | 9 | 顔写真(ファイルの場所) | `media/` に置き、profile.yaml `media.photo.file` と縦横比 `media.photo.aspectRatio` |
    | 10 | 避けたい話題・表現のトーン | context/requests.jsonl(`avoid` / `style`) |
 
    要望や表現の希望はその都度1行ずつ記録する:
@@ -47,7 +47,7 @@ AI エージェント(Claude Code / Codex / Gemini など)が本人と会話し�
    ```
 
 3. brief.md の `plan` に並べるパーツを書く(持ち時間の目安: title 20秒、career-timeline 50秒、big-number 25秒、
-   links 20秒、cta 15秒、genmedia-studio 60秒)。2〜3分なら 4〜5 パーツに抑える。
+   links 20秒、cta 15秒、genmedia-studio 60秒、cover 10秒、profile-card 40秒)。2〜3分なら 4〜5 パーツに抑える。
 
 4. 不足を確認して、talk を生成する:
 

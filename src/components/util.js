@@ -64,3 +64,24 @@ export function safeHref(href) {
 export function list(values) {
   return Array.isArray(values) ? values : values ? [values] : [];
 }
+
+// PPTX の fit: 'shrink' は PowerPoint が開き直すまで縮小されないことがあるため、大きな見出しは
+// 文字数から収まる文字サイズを見積もる(半角は約 0.6em、全角は約 1em として1行に収める)。
+export function fitFontSize(text, widthIn, maxPt) {
+  const em = [...String(text ?? '')].reduce((sum, ch) => sum + (ch.charCodeAt(0) < 0x2000 ? 0.6 : 1), 0);
+  return em ? Math.max(12, Math.min(maxPt, Math.floor((widthIn * 72) / em))) : maxPt;
+}
+
+// PPTX で画像を枠いっぱいに切り抜いて貼る。pptxgenjs の sizing は addImage の w/h を元画像の寸法として
+// 切り抜き量を計算するため、枠の寸法を渡すと伸びて歪む。元の比率は media の aspectRatio から取る。
+export function addImageCover(slide, kit, ctx, slot, box, { allowPoster = false, defaultRatio = 16 / 9 } = {}) {
+  const entry = ctx.mediaEntry(slot);
+  if (!entry || (entry.kind !== 'image' && !(allowPoster && entry.kind === 'video'))) return false;
+  const path = kit.imagePath(slot);
+  if (!path) return false;
+  const [aw, ah] = String(entry.aspectRatio ?? '').split(':').map(Number);
+  const r = aw / ah;
+  const ratio = Number.isFinite(r) && r >= 0.05 && r <= 20 ? r : defaultRatio;
+  slide.addImage({ path, x: box.x, y: box.y, w: box.h * ratio, h: box.h, sizing: { type: 'cover', w: box.w, h: box.h }, ...(box.rounding ? { rounding: true } : {}) });
+  return true;
+}

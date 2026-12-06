@@ -16,7 +16,7 @@ data/<private|example>/
 | パス | 役割 | 実行環境 |
 |---|---|---|
 | `src/core/` | i18n・参照解決・talk 検証/正規化・メディア解決・HTML 描画・PPTX 組み立て | ブラウザ + Node(同一 ESM) |
-| `src/components/` | パーツ(title / career-timeline / big-number / quote / media-hero / genmedia-studio / cta / links)とレジストリ登録 | 同上 |
+| `src/components/` | パーツ(title / career-timeline / big-number / quote / media-hero / genmedia-studio / cta / links / cover / profile-card)とレジストリ登録 | 同上 |
 | `src/client/` | 画面制御(ビュー切替・言語・スライド操作・PPTX ダウンロード・GenMedia フォーム) | ブラウザ |
 | `src/themes/` | `base.css`(ビューの仕組み)+ テーマ(`google.css`) | ブラウザ |
 | `server/` | 静的配信・talk API・メディア配信(Range 対応)・GenMedia 代理 | Node |
@@ -27,8 +27,9 @@ data/<private|example>/
 個人データは `data/private/` に YAML / JSON / JSONL / Markdown で置く(`server/formats.js` が読む)。
 profile は `profile.(yaml|json|md)` と `profile/<key>.<ext>`(ファイル名がキー)を合成し、`"@file:<path>"` で任意ファイルを取り込める。
 - **profile**: `name / affiliation / role / tagline / timeline[] / highlights{id} / messages{id} / narration / media{slot}`。
+  人物カード(profile-card)用に任意で `interests[] / hobbies[] / trends[] / family` を持てる(talk から `$.interests` などで渡す)。
   テキストは `{ja, en}` か単一文字列。
-  timeline の各項目は `period / org / title / badge / items[] / highlight / image`(`image` は media スロット名。1件でもあれば全項目に同じ高さの画像枠を出す)。
+  timeline の各項目は `period / org / short / title / badge / items[] / highlight / image`(`short` は profile-card で使う短い名前。`image` は media スロット名で、1件でもあれば全項目に同じ高さの画像枠を出す)。
 - **talk**: `id / title / theme / defaultLang / order / sections[]`。section は
   `component / variant / size(s|m|l|full) / emphasis / id / notes / props`。
   props の `"$.path"` は profile への参照で、描画前に実データへ解決する。

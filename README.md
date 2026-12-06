@@ -76,7 +76,7 @@ npm run intake:build
 1. `data/example/` を `data/private/` にコピーし、`profile.yaml` を書き換える(`data/private/` は git 管理外)。
 2. `data/private/talks/<id>.yaml` に並べ方を書く。参照は `$.highlights.tokens` のように profile のパス。
 3. 既存素材は `data/private/media/` に置き、`profile.yaml` の `media.<slot>.file` で指定。無ければプレースホルダー表示。
-   顔写真は `media.photo` に指定し、talk の title に `photo: photo` と書くと小さな丸枠で表示されます(無ければ枠だけ)。
+   顔写真は `media.photo` に指定し、talk の title(または profile-card)に `photo: photo` と書くと丸枠で表示されます(無ければ枠だけ)。PPTX で歪まないよう `aspectRatio`(例 `"3:4"`)も書きます。
    経歴の各項目に `image: <スロット名>` と書くと写真やロゴを添えられます(ロゴはスロットに `fit: contain`)。
 4. 検証:
 
@@ -135,7 +135,7 @@ PreToolUse フック `tools/guard-bash.sh` が確認にします。`data/private
 
 ```
 src/core/        i18n・参照解決・talk 検証・メディア解決・HTML 描画・PPTX(ブラウザ/Node 共通)
-src/components/  パーツ(title, career-timeline, big-number, quote, media-hero, genmedia-studio, cta, links)
+src/components/  パーツ(title, career-timeline, big-number, quote, media-hero, genmedia-studio, cta, links, cover, profile-card)
 src/client/      画面(ビュー切替・JP|EN・スライド操作・PPTX・GenMedia フォーム)
 src/themes/      base.css(ビューの仕組み)/ google.css(テーマ)
 server/          ローカルサーバー(127.0.0.1)・GenMedia アダプタ(Vertex AI)
