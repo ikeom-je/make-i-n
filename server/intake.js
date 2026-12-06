@@ -9,7 +9,7 @@ import { parseMarkdown, readStructured } from './formats.js';
 // 1パーツあたりの目安秒数(2〜3分の持ち時間に収まるかの概算に使う)。
 export const SECONDS_PER_COMPONENT = {
   title: 20, 'career-timeline': 50, 'big-number': 25, quote: 15, 'media-hero': 15,
-  'genmedia-studio': 60, cta: 15, links: 20,
+  'genmedia-studio': 60, cta: 15, links: 20, cover: 10, 'profile-card': 40,
 };
 
 export function parseBrief(text) {
@@ -79,10 +79,13 @@ export function checkReadiness({ profile, brief, media = {} }) {
     for (const key of ['occasion', 'audience']) if (!brief[key]) missing.push(`brief.${key}: 未記入`);
     if (!brief.talk?.durationSec) missing.push('brief.talk.durationSec: 持ち時間が未記入');
   }
-  const usesPhoto = brief?.plan?.some((e) => typeof e === 'object' && e.title?.photo);
-  if (usesPhoto) {
-    const slot = brief.plan.find((e) => typeof e === 'object' && e.title?.photo).title.photo;
+  const photoSlots = new Set((brief?.plan ?? [])
+    .filter((e) => e && typeof e === 'object')
+    .map((e) => e.title?.photo ?? e['profile-card']?.photo).filter(Boolean));
+  for (const slot of photoSlots) {
     if (!media[slot]?.file) missing.push(`media.${slot}: 顔写真のファイルがありません(media/ に置いて profile.media.${slot}.file に指定)`);
+    // 縦横比が無いと 16:9 とみなされ、PPTX の丸枠で顔写真が歪む。
+    else if (!profile?.media?.[slot]?.aspectRatio) missing.push(`media.${slot}.aspectRatio: 顔写真の縦横比(例 "3:4")がありません(PPTX で歪まないように)`);
   }
   return missing;
 }

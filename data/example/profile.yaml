@@ -8,11 +8,13 @@ timeline:
   - id: univ
     period: 2010–2014
     org: { ja: 〇〇大学 情報工学科, en: B.S. in Computer Science }
+    short: { ja: 〇〇大学, en: University }
     items:
       - { ja: 分散システムの研究, en: Distributed systems research }
   - id: startup
     period: 2014–2020
     org: { ja: スタートアップ, en: Startup }
+    short: { ja: スタートアップ, en: Startup }
     items:
       - { ja: Webサービスの立ち上げ, en: Launched a web service from scratch }
   - id: now
@@ -21,6 +23,17 @@ timeline:
     highlight: true
     items:
       - { ja: プラットフォームチームのリード, en: Leading the platform team }
+
+# 人物カード(profile-card)で見せる興味・趣味など。どれも任意
+interests:
+  - { ja: 分散システム, en: Distributed systems }
+  - { ja: 開発者体験, en: Developer experience }
+hobbies:
+  - { ja: 料理, en: Cooking }
+  - { ja: 自転車, en: Cycling }
+trends:
+  - { ja: パン作り, en: Baking bread }
+family: { ja: 猫1匹, en: One cat }
 
 highlights:
   deploys:
@@ -55,6 +68,18 @@ media:
     kind: image
     aspectRatio: "1:1"
     prompt: A friendly flat illustration of a laptop with colorful building blocks, white background, no text.
+  scene_work:
+    kind: image
+    aspectRatio: "4:3"
+    prompt: A flat illustration of a small team building software together around a whiteboard, white background, no text.
+  scene_cooking:
+    kind: image
+    aspectRatio: "4:3"
+    prompt: A flat illustration of fresh vegetables and a pan on a kitchen counter, white background, no text.
+  scene_cycling:
+    kind: image
+    aspectRatio: "4:3"
+    prompt: A flat illustration of a bicycle on a quiet country road, white background, no text.
   theme:
     kind: music
     prompt: A light, cheerful instrumental jingle, 20 seconds, no vocals.
