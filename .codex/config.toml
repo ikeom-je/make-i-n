@@ -6,7 +6,7 @@
 # (標準規模の実装・テスト設計)を既定値として置き、軽量修正・一次レビューでは呼び出し側
 # (cli-routing の「呼び出し方」)が -m / -c model_reasoning_effort で上書きする。
 # 非対応エラーのときは同表の次点を呼び出し側で明示指定する
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 
 # worker として使うため、危険操作は承認を求めつつサンドボックス内で自走させる
