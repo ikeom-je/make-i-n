@@ -56,7 +56,7 @@ Antigravity はモデルID自体に effort を含む(`agy models` で一覧)。�
 | テスト・レビュー(Codex 作の diff) | Codex `gpt-6.2-sol`(medium)+ agy `gemini-4-hydrogen-high` + agy `gemini-4-neon-high`。すべて実行する | agy `gemini-4-neon-medium` |
 | レビュー(指揮者作の生成物) | Codex `gpt-6.2-sol`(medium)+ agy `gemini-4-hydrogen-high` + agy `gemini-4-neon-high` | Codex `gpt-6.2-sol`(low)+ agy `gemini-4-neon-medium` |
 | 上記以外の委譲(バルク生成・マルチモーダル生成・代替経路。調査は下の箇条書き) | Codex `gpt-6.2-sol`(medium)/ agy `gemini-4-hydrogen-high` | Codex `gpt-6.2-sol`(low)/ agy `gemini-4-neon-medium` |
-| 画面・スライド・画像の比較チェック、computer use | Codex `gpt-6.1-terra`(high)/ agy `gemini-4-hydrogen-high` | Codex `gpt-6.1-terra`(medium)/ agy `gemini-4-neon-medium` |
+| 画面・画像・スライドの比較チェック、computer use | Codex `gpt-6.1-terra`(high)/ agy `gemini-4-hydrogen-high` | Codex `gpt-6.1-terra`(medium)/ agy `gemini-4-neon-medium` |
 
 - **軽量修正の条件**(すべて満たすとき): 設計・公開インターフェース・スキーマを変えない /
   差分が目安 50行・3ファイル以下 / 何をするかが issue で決まっている(文言・テストの追加・
@@ -73,8 +73,12 @@ Antigravity はモデルID自体に effort を含む(`agy models` で一覧)。�
   `gpt-6.2-sol` → `gpt-6.1-sol`、`gpt-6.1-terra` → `gpt-6.2-sol`(effort は維持)/ Antigravity は
   `gemini-4-hydrogen-*` ⇄ `gemini-4-neon-*`(同じ effort)。標準のレビューのように両方を実行する場面で
   片方が失敗したときは、もう片方を重ねて実行せず、成功した結果だけで続け、失敗したモデルは未実施と記録する。
-  Gemini の quota 切れは agy 経由の `claude-sonnet-5-5-medium` に切り替えて
-  続行してよいが、Claude 系なので指揮者作の生成物のレビュアーには数えない(記録に残す)。
+  Gemini が quota 切れで両方とも使えないときは、編成表の「代替」列に進む。
+- **Claude Code の使用量が尽きたとき**: 指揮者の第一候補はあくまで Claude Code の `claude-opus-5-5`。
+  使用量の上限で続けられないときだけ、agy 経由の `claude-opus-5-5-medium`(同じモデル・effort)に
+  一時的に切り替えて続行し(環境の制約による担い手の一時交代で、指揮者の責務は変わらない)、
+  Claude Code が使えるようになったら戻す。切り替えたことは PR の検証記録に書く。
+  agy の Claude 系モデルはこの用途に限り、Gemini の代わりのレビュアーには使わない。
 
 ## 収束パラメータ(★単一の定義箇所)
 
