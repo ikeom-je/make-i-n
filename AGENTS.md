@@ -36,7 +36,8 @@ dot-agent は、指揮者(オーケストレーター)と奏者(worker)が、企
 | 書面化済みの実装・テスト設計(軽量修正を含む) | Codex | Antigravity → Claude | コーディングが得意なモデルが変わったら |
 | バルク生成・機械的 migration | Antigravity | Codex → Claude | 大量・反復に強い低コストモデルへ |
 | Web検索・調査・長文要約 | Antigravity | Claude 自身(WebSearch)→ ux-researcher subagent | live 検索を持つモデルへ |
-| マルチモーダル生成・比較チェック(画像・スライド。最終検証は指揮者) | Antigravity | Claude(可能な範囲) | Gemini 系が強い傾向。モデル更新ごとに見直す |
+| マルチモーダル生成(画像・スライド。最終検証は指揮者) | Antigravity | Claude(可能な範囲) | Gemini 系が強い傾向。モデル更新ごとに見直す |
+| 画面・画像・スライドの比較チェック、computer use(最終検証は指揮者) | Codex | Antigravity → Claude(可能な範囲) | 画面理解・computer use に強いモデルへ。モデル更新ごとに見直す |
 | テスト・クロスレビュー(一次) | 作成者と**別の**エージェント(規模別の担当は下の「モデル割り当て」。[review.md](docs/process/review.md)) | cross-reviewer subagent(同モデルの旨を記録) | 別モデル原則自体は変えない |
 
 ### モデル割り当て(★単一の定義箇所)
@@ -51,10 +52,11 @@ Antigravity はモデルID自体に effort を含む(`agy models` で一覧)。�
 | 役割 | 標準(計画・設計・複雑な実装) | 軽量修正 |
 |---|---|---|
 | 計画・指揮・最終レビューと判断 | Claude `claude-opus-5-5`(medium) | Claude `claude-opus-5-5`(medium) |
-| 実装・テスト設計 | Codex `gpt-6.1-sol`(high) | Codex `gpt-6-luna`(medium) |
-| テスト・レビュー(Codex 作の diff) | Codex `gpt-6.1-sol`(medium)+ agy `gemini-4-hydrogen-high` + agy `gemini-3.8-flash-high`。すべて実行する | agy `gemini-3.8-flash-medium` |
-| レビュー(指揮者作の生成物) | Codex `gpt-6.1-sol`(medium)+ agy `gemini-4-hydrogen-high` + agy `gemini-3.8-flash-high` | Codex `gpt-6-luna`(medium)+ agy `gemini-3.8-flash-medium` |
-| 上記以外の委譲(バルク生成・マルチモーダル・代替経路。調査は下の箇条書き) | Codex `gpt-6.1-sol`(medium)/ agy `gemini-4-hydrogen-high` | Codex `gpt-6-luna`(medium)/ agy `gemini-3.8-flash-medium` |
+| 実装・テスト設計 | Codex `gpt-6.2-sol`(high) | Codex `gpt-6.2-sol`(medium) |
+| テスト・レビュー(Codex 作の diff) | Codex `gpt-6.2-sol`(medium)+ agy `gemini-4-hydrogen-high` + agy `gemini-4-neon-high`。すべて実行する | agy `gemini-4-neon-medium` |
+| レビュー(指揮者作の生成物) | Codex `gpt-6.2-sol`(medium)+ agy `gemini-4-hydrogen-high` + agy `gemini-4-neon-high` | Codex `gpt-6.2-sol`(low)+ agy `gemini-4-neon-medium` |
+| 上記以外の委譲(バルク生成・マルチモーダル生成・代替経路。調査は下の箇条書き) | Codex `gpt-6.2-sol`(medium)/ agy `gemini-4-hydrogen-high` | Codex `gpt-6.2-sol`(low)/ agy `gemini-4-neon-medium` |
+| 画面・スライド・画像の比較チェック、computer use | Codex `gpt-6.1-terra`(high)/ agy `gemini-4-hydrogen-high` | Codex `gpt-6.1-terra`(medium)/ agy `gemini-4-neon-medium` |
 
 - **軽量修正の条件**(すべて満たすとき): 設計・公開インターフェース・スキーマを変えない /
   差分が目安 50行・3ファイル以下 / 何をするかが issue で決まっている(文言・テストの追加・
@@ -64,13 +66,13 @@ Antigravity はモデルID自体に effort を含む(`agy models` で一覧)。�
   そのレビュアーが**どのモデルで**動くかを決める。Codex 作の diff を Codex がレビューしても
   同じモデルなので別モデル原則には数えない(補助の指摘として扱い、独立したレビュアーは
   Gemini と指揮者)。
-- 調査(Web検索・長文要約)は規模に関わらず `gemini-3.8-flash-medium` を基本にし、深い調査は
-  指揮者の判断で `gemini-4-argon-medium` に上げてよい。
+- 調査(Web検索・長文要約)は規模に関わらず `gemini-4-neon-medium` を基本にし、深い調査は
+  指揮者の判断で `gemini-4-hydrogen-medium` に上げてよい。
 - 使ったモデルと effort は PR 本文の検証記録に書く。
 - **非対応・エラー時の次点**(cli-routing の `max_delegation_retries` の1回として数える):
-  `gpt-6.1-sol` ⇄ `gpt-6-luna`(effort は維持)/ Antigravity の標準は
-  `gemini-4-hydrogen-high` → `gemini-4-argon-high` → `gemini-3.8-flash-high` の順、
-  軽量修正・調査は `gemini-4-argon-*` ⇄ `gemini-3.8-flash-*`(同じ effort)。
+  `gpt-6.2-sol` → `gpt-6.1-sol`、`gpt-6.1-terra` → `gpt-6.2-sol`(effort は維持)/ Antigravity は
+  `gemini-4-hydrogen-*` ⇄ `gemini-4-neon-*`(同じ effort)。標準のレビューのように両方を実行する場面で
+  片方が失敗したときは、もう片方を重ねて実行せず、成功した結果だけで続け、失敗したモデルは未実施と記録する。
   Gemini の quota 切れは agy 経由の `claude-sonnet-5-5-medium` に切り替えて
   続行してよいが、Claude 系なので指揮者作の生成物のレビュアーには数えない(記録に残す)。
 
