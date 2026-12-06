@@ -12,6 +12,7 @@
 | 30秒自己紹介 | title(中央)→ big-number → cta |
 | 登壇者紹介 | title → career-timeline(横軸)→ quote |
 | 採用イベント | title → big-number → media-hero → cta(追加は YAML 1枚) |
+| 自己紹介の最初の2枚(アイスブレイク) | cover("Introduction" と後に続く話題の画像)→ profile-card(写真・経歴の流れ・好きな領域・趣味・はやり・家族) |
 
 ## 原則
 1. **単一ソース** — 経歴・数値・メッセージ・ナレーション原稿は profile にだけ書く。talk は参照と並べ方だけ。

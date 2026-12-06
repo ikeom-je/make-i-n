@@ -95,3 +95,17 @@ test('init は雛形を作るが既存ファイルは上書きしない', () => 
   assert.equal(fs.readFileSync(path.join(dir, 'brief.md'), 'utf8'), 'mine');
   assert.ok(check(dir).some((m) => /未確定/.test(m)), '雛形のままなら TODO が不足として出る');
 });
+
+test('人物カード(profile-card)の顔写真も、ファイルが無ければ不足として挙げる', () => {
+  const brief = { occasion: 'x', audience: 'y', talk: { id: 't', durationSec: 60 }, plan: ['cover', { 'profile-card': { photo: 'face' } }] };
+  const missing = checkReadiness({ profile: { name: { ja: 'A', en: 'A' } }, brief, media: {} });
+  assert.ok(missing.some((m) => m.startsWith('media.face: 顔写真')));
+  const noRatio = checkReadiness({ profile: { name: { ja: 'A', en: 'A' }, media: { face: { file: 'media/face.jpg' } } }, brief, media: { face: { file: 'media/face.jpg' } } });
+  assert.ok(noRatio.some((m) => m.startsWith('media.face.aspectRatio')), '縦横比が無いと PPTX で歪むので不足に挙げる');
+  const ok = checkReadiness({ profile: { name: { ja: 'A', en: 'A' }, media: { face: { file: 'media/face.jpg', aspectRatio: '3:4' } } }, brief, media: { face: { file: 'media/face.jpg' } } });
+  assert.ok(!ok.some((m) => /顔写真/.test(m)));
+});
+
+test('扉(cover)と人物カード(profile-card)の目安秒数で持ち時間を見積もる', () => {
+  assert.equal(estimateSeconds({ sections: [{ component: 'cover' }, { component: 'profile-card' }] }), 50);
+});
