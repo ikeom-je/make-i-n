@@ -254,3 +254,11 @@
   push/マージ・データ送信のときだけ ask を返す。デプロイ・削除・sudo は止めない。誤検知(`process.env.X`)
   と見逃しの両方をテストで固定する。権限設定を変えたら Claude Code を再起動して確かめる。
 - 反映: `.claude/settings.json`・`tools/guard-bash.sh`・cli-routing・README に反映済み(dot-agent #32 → make-i-n #17)。
+
+## codex exec の -i(画像)は可変長なので、プロンプトは -i より前に置く
+
+- 事実: terra に画像を2枚渡す例 `codex exec ... -i "a.png" -i "b.png" "<観点>"` で、プロンプトまで画像として読まれ
+  「No prompt provided via stdin.」で止まった(make-i-n #26 のレビュー)。`-i <FILE>...` は後ろの引数をすべて取り込む。
+- 知見: 可変長オプションの後ろに位置引数を置かない。プロンプトを先に書き、画像は最後に `-i` で並べる。
+  委譲の例は書いたら一度そのまま実行して確かめる。
+- 反映: cli-routing の呼び出し例を修正済み(dot-agent #41 / make-i-n #29)。
