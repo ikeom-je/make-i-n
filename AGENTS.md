@@ -140,7 +140,7 @@ Antigravity はモデルID自体に effort を含む(`agy models` で一覧)。�
 
 - プロダクト概要: 自己紹介フレームワーク(1 profile × talk 定義 × web/slides/print/PPTX、GenMedia 連携)。
   詳細は [docs/product.md](docs/product.md) / [docs/architecture.md](docs/architecture.md)
-- 技術スタック: Node.js 22(ESM・フレームワークなし)/ `node:http` / `yaml` / `pptxgenjs`(ローカル同梱配信)/
+- 技術スタック: Node.js 24(ESM・フレームワークなし)/ `node:http` / `yaml` / `pptxgenjs`(ローカル同梱配信)/
   テスト `node:test` + Playwright(e2e、インストール済み Chrome を使用)
 - ビルド: 不要 / 起動: `npm start` / テスト: `npm test`(グリーン判定の正式コマンド)/ 検証: `npm run validate`
 - e2e(任意・サーバー起動中): `BASE_URL=http://127.0.0.1:8080 npm run test:e2e`
