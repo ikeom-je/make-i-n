@@ -1,6 +1,6 @@
 # PRFAQ: <プロダクト/機能名>
 
-<!-- 書き方: docs/../.claude/skills/prfaq/SKILL.md を参照。
+<!-- 書き方: docs/../.agents/skills/prfaq/SKILL.md を参照。
      プレスリリースは「リリース当日に顧客が読む文章」として、顧客の言葉で書く。
      社内用語・技術用語・実装の話は書かない。 -->
 

@@ -116,20 +116,30 @@ BASE_URL=http://127.0.0.1:8080 npm run test:e2e
 
 ## AI エージェントの権限設定(開発用)
 
-開発ルールは [AGENTS.md](AGENTS.md)(dot-agent 由来)。Claude Code の権限は
-`.claude/settings.json` で、**秘密情報(`.env`・鍵・credentials など)の読み書きと、外部送信・`git push`・
-PR のマージのときだけ確認**し、それ以外は自動実行にしています。Bash の表記ゆれやデータ送信は
-PreToolUse フック `tools/guard-bash.sh` が確認にします。`data/private/` の自己紹介データ(`.env` 以外)は
-対話で読み書きする前提なので確認の対象外です。
+開発ルールは [AGENTS.md](AGENTS.md)(dot-agent 由来)。スキルとエージェント定義の正本は `.agents/` にあり、
+Claude Code は `.claude/` のリンクから読みます(足したら `./tools/link-agents.sh sync`)。
+ハーネスごとの事項は `.agents/harness/`、担当とモデルは [docs/process/roster.md](docs/process/roster.md) にあります。
 
+Claude Code のファイル操作は `.claude/settings.json` で、**秘密情報のファイルの読み書きだけを確認**し、それ以外は自動実行に
+しています。確認の対象は、設定の `ask` に並べたパス(`.env`・`.env.local` などの代表的な `.env.*`・鍵・credentials・`~/.ssh` など)です。
+`data/private/` の自己紹介データは対話で読み書きする前提なので、これらのパスに当たるもの以外は確認しません。
+
+シェルのコマンドは、PreToolUse フック `tools/guard-bash.sh` が文字列で判定します(MCP や専用のファイルツールは対象外)。
+
+| フックが検出するコマンド | Claude Code(auto モード) | Claude Code(それ以外) | Codex・agy |
+|---|---|---|---|
+| 秘密情報のファイル名を含む | 確認 | 確認 | 拒否 |
+| `git push`・`gh pr merge`・`curl -d` などのデータ送信・`scp` / `rsync` でのリモートとの転送(取得も含む) | 分類器に任せる | 確認 | 拒否 |
+
+- コミット・push 時の秘密情報の検査は、clone したあとに `git config core.hooksPath .githooks` を実行すると有効になります。
 - 認証情報は `.env` 系(`data/private/.env` を含む)に集め、プログラムが環境変数として読みます。
   エージェントは `.env` の中身を読みません。
-- リポジトリ外の権限は `.agent/denylist.txt`(コミット済み)と `.agent/allowlist.txt`
-  (`.agent/allowlist.example.txt` をコピーして作る。gitignore 済み)に1行1パスで登録し、
+- リポジトリ外の権限は `.agents/denylist.txt`(コミット済み)と `.agents/allowlist.txt`
+  (`.agents/allowlist.example.txt` をコピーして作る。gitignore 済み)に1行1パスで登録し、
   clone 直後とリストを変えたとき(手動で作った worktree ではその中でも)`./tools/dir-access.sh sync` で
   `.claude/settings.local.json` に反映します。
-- `tools/new-bolt.sh` で作った worktree には、`.env` 系・`.claude/settings.local.json`・`.agent/allowlist.txt` が
-  メインへのシンボリックリンクで置かれるので、メインで反映済みなら worktree での sync は要りません。
+- `tools/new-bolt.sh` で作った worktree には、`.env` 系・`.claude/settings.local.json`・`.agents/allowlist.txt`・
+  `.agents/sensitive-terms.txt` がメインへのシンボリックリンクで置かれるので、メインで反映済みなら worktree での sync は要りません。
 
 ## 構成
 

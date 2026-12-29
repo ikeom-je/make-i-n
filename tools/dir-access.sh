@@ -287,8 +287,13 @@ else
   worktrees=$(git -c core.quotePath=false worktree list --porcelain) || exit "$INVALID_CODE"
   main_line=${worktrees%%$'\n'*}
   main_root=${main_line#worktree }
-  ALLOW_FILE="$main_root/.agent/allowlist.txt"
-  DENY_FILE="$root/.agent/denylist.txt"
+  ALLOW_FILE="$main_root/.agents/allowlist.txt"
+  DENY_FILE="$root/.agents/denylist.txt"
+  # 旧パスだけが残っていると allowlist を空として sync し、登録済みの許可を消してしまうため止める
+  if [ -f "$main_root/.agent/allowlist.txt" ] && [ ! -e "$ALLOW_FILE" ]; then
+    echo "error: .agent/allowlist.txt を .agents/allowlist.txt に移してください" >&2
+    exit "$INVALID_CODE"
+  fi
 fi
 if [ "$command_name" = sync ]; then
   if [ -n "${DIR_ACCESS_CLAUDE_SETTINGS:-}" ]; then SETTINGS="$DIR_ACCESS_CLAUDE_SETTINGS";

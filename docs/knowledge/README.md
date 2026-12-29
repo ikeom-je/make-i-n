@@ -54,4 +54,4 @@ DBは、この3層検索でも規模的に不十分になったときの次の�
 **Decision Shadow(却下した代替案の消失)に注意する**: git commit は diff を残すが
 「なぜ他の案にしなかったか」を残さないことがある。重要な設計判断の却下・変更は
 [docs/design/templates/adr.md](../design/templates/adr.md) に却下した代替案として残す
-([cross-review スキル](../../.claude/skills/cross-review/SKILL.md) 参照)。
+([cross-review スキル](../../.agents/skills/cross-review/SKILL.md) 参照)。

@@ -11,10 +11,11 @@ description: 成果物(ドキュメント・コード)の相互レビューを�
 ## プロトコル(往復は `max_review_rounds` まで)
 
 1. **依頼(1往復目)** — レビュアーを read-only で起動し、下のテンプレートで依頼する。
-   - Codex: mcp__codex__codex(`sandbox: read-only`, `approval-policy: never`, `cwd` 指定)
+   - Codex: `codex exec -C <作業ディレクトリ> -s read-only -m <モデル> -c model_reasoning_effort=<effort> "<依頼>" </dev/null`
+     ([cli-routing の「呼び出し方」](../cli-routing/SKILL.md))
    - Antigravity: `antigravity:review` スキル
    - どちらも不能: cross-reviewer subagent(同モデルになるため、その旨を記録に残す)
-   - レビュアーは review.md の作成者別の表で選び、そのモデルと effort は AGENTS.md
+   - レビュアーは review.md の作成者別の表で選び、そのモデルと effort は roster.md
      「モデル割り当て」(規模別)で決める。複数いるときは1件ずつ順番に依頼し、指摘を
      統合してから手順2へ進む
 2. **採否判断** — 指摘ごとに採用/部分採用/棄却を決める。
@@ -29,7 +30,9 @@ description: 成果物(ドキュメント・コード)の相互レビューを�
    の「知見の3層」参照)。
 3. **修正** — 採用した指摘を反映する。コードは可能ならテスト先行(RED→GREEN)で
    ([docs/process/test.md](../../../docs/process/test.md) に従う)。
-4. **再依頼(2往復目以降)** — 同一スレッド(codex-reply 等)で「何をどう直したか+棄却した
+4. **再依頼(2往復目以降)** — 同一スレッド(Codex は1往復目の出力にある `session id` を使って
+   `cd <作業ディレクトリ> && codex exec resume <ID> -m <モデル> -c model_reasoning_effort=<effort> -c sandbox_mode=read-only "<再依頼>" </dev/null`。
+   `resume` は `-s`・`-C` を受け付けないので、読み取り専用は `-c` で、作業ディレクトリは `cd` で指定する)で「何をどう直したか+棄却した
    指摘とその根拠」を伝えて再レビューさせる。`max_review_rounds` 往復目には
    「最終往復。残存する major 以上のみ、無ければ『収束』と回答」と明示する。
 5. **記録** — PR 本文(ローカル運用では merge コミット本文)に、指摘件数・採否と根拠・
@@ -42,7 +45,7 @@ description: 成果物(ドキュメント・コード)の相互レビューを�
 ```
 あなたはレビュアーです(読み取り専用、修正禁止)。docs/process/review.md の観点で
 <対象> をレビューしてください。
-対象: <ファイルパス or「git diff main で取得」>
+対象: <ファイルパス or「git diff origin/<マージ先>(リモートが無ければ <マージ先>)で取得。マージ先は AGENTS.md の「プロジェクト固有」」>
 照合先: <intent.md / spec.md / 前フェーズ成果物のパス>
 出力形式: `- [critical|major|minor] <ファイル:行 or セクション> 指摘 — 失敗シナリオ/根拠`
 のリスト。指摘ゼロならその旨。スタイルの好みは挙げない。新機能の提案は指摘に混ぜない。
