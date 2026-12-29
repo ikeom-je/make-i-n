@@ -278,14 +278,14 @@ equal "未作成リンク先でもsymlink保持" "$TEST_ROOT/not-yet/settings.lo
 json_assert "未作成リンク先のJSON" 'type == "object"' "$TEST_ROOT/not-yet/settings.local.json"
 
 repo="$TEST_ROOT/repo"
-mkdir -p "$repo/.agent"
+mkdir -p "$repo/.agents"
 git -C "$repo" init -q
 git -C "$repo" -c user.email=test@example.invalid -c user.name=test -c commit.gpgsign=false commit -q --allow-empty -m fixture
-printf '%s/app rw\n' "$TEST_ROOT" > "$repo/.agent/allowlist.txt"
+printf '%s/app rw\n' "$TEST_ROOT" > "$repo/.agents/allowlist.txt"
 git -C "$repo" worktree add -q -b fixture "$TEST_ROOT/linked"
-mkdir -p "$TEST_ROOT/linked/.agent"
-printf '%s/other\n' "$TEST_ROOT" > "$TEST_ROOT/linked/.agent/denylist.txt"
-printf '%s/app\n' "$TEST_ROOT" > "$repo/.agent/denylist.txt"
+mkdir -p "$TEST_ROOT/linked/.agents"
+printf '%s/other\n' "$TEST_ROOT" > "$TEST_ROOT/linked/.agents/denylist.txt"
+printf '%s/app\n' "$TEST_ROOT" > "$repo/.agents/denylist.txt"
 OUT=$(unset DIR_ACCESS_DIR DIR_ACCESS_CLAUDE_SETTINGS; cd "$TEST_ROOT/linked" && /bin/bash "$SCRIPT" check 2>"$TEST_ROOT/stderr"); CODE=$?
 assert "worktree既定のリスト配置" 0 "$CODE" "$OUT"
 equal "allowはメイン・denyは現在のworktree" "$(printf 'allow-rw %s/app\ndeny %s/other' "$TEST_ROOT" "$TEST_ROOT")" "$OUT"
@@ -293,6 +293,11 @@ OUT=$(unset DIR_ACCESS_DIR DIR_ACCESS_CLAUDE_SETTINGS; cd "$TEST_ROOT/linked" &&
 assert "worktree既定の設定配置" 0 "$CODE" "$(cat "$TEST_ROOT/stderr")"
 json_assert "設定は現在のworktreeに作る" ".permissions.additionalDirectories == [\"$TEST_ROOT/app\"]" "$TEST_ROOT/linked/.claude/settings.local.json"
 equal "メインの設定を作らない" no "$([ -e "$repo/.claude/settings.local.json" ] && echo yes || echo no)"
+/bin/mv -f "$repo/.agents/allowlist.txt" "$TEST_ROOT/allow.bak"
+mkdir -p "$repo/.agent"; printf '%s/app rw\n' "$TEST_ROOT" > "$repo/.agent/allowlist.txt"
+OUT=$(unset DIR_ACCESS_DIR DIR_ACCESS_CLAUDE_SETTINGS; cd "$TEST_ROOT/linked" && /bin/bash "$SCRIPT" check 2>&1); CODE=$?
+assert "旧パスの allowlist だけがあると止める" 1 "$CODE" "$OUT" '.agents/allowlist.txt'
+/bin/rm -r "$repo/.agent"; /bin/mv -f "$TEST_ROOT/allow.bak" "$repo/.agents/allowlist.txt"
 
 reset_lists
 mkdir -p "$TEST_ROOT/linkapp"

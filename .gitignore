@@ -175,6 +175,10 @@ test-e2e/screenshots/
 .DS_Store
 .worktree/
 .claude/settings.local.json
+# 旧パス(移行前のクローンに残る個人ファイルを誤ってコミットしないため残す)
 .agent/allowlist.txt
 .claude/dir-access.managed.json
 .claude/scheduled_tasks.lock
+# dot-agent
+.agents/allowlist.txt
+.agents/sensitive-terms.txt

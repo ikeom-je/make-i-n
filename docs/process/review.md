@@ -1,13 +1,13 @@
 # review.md — 相互レビュー(クロスモデルレビュー)の運用
 
 具体的なレビュー依頼の手順・プロンプトの型は
-[cross-review スキル](../../.claude/skills/cross-review/SKILL.md) を使う(本docは運用ルール)。
+[cross-review スキル](../../.agents/skills/cross-review/SKILL.md) を使う(本docは運用ルール)。
 
 作った本人(モデル)は自分の間違いに気づきにくい。dot-agent では**全フェーズの成果物**
 (intent / PRFAQ / UX調査 / ユーザーストーリー / UX設計 / spec / plan / コード)を、
 **作ったモデルと別のモデル**が
 レビューすることを基本とする。対象フェーズは `review_gate_phases`、往復回数は
-`max_review_rounds`([AGENTS.md](../../AGENTS.md) の収束パラメータ)に従う。
+`max_review_rounds`([lifecycle.md](lifecycle.md) の収束パラメータ)に従う。
 
 ## 成果物ミニループ(全フェーズ共通)
 
@@ -24,7 +24,7 @@
 
 原則は2つだけ: **(1) 作った主体と別のエージェントがレビューする。(2) 奏者の成果物は
 最終的に必ず指揮者が検証する。** 下表は既定編成(指揮者=Claude Code)での対応であり、
-[AGENTS.md のエージェント編成表](../../AGENTS.md) を変更したら、この2原則を保ったまま
+[roster.md のエージェント編成表](roster.md) を変更したら、この2原則を保ったまま
 読み替える(表の名前に縛られない)。
 
 | 成果物を作った主体 | レビュアー |
@@ -33,7 +33,7 @@
 | Codex(codex-worker 経由) | Antigravity が一次レビューし(標準規模では Codex も補助で加わる)、Claude 自身が最終レビュー |
 | Antigravity | Claude 自身がレビュー(必須。Antigravity の出力は必ず Claude が検証する) |
 
-各レビュアーが使うモデルと effort は [AGENTS.md「モデル割り当て」](../../AGENTS.md)(規模別)に従う。
+各レビュアーが使うモデルと effort は [roster.md「モデル割り当て」](roster.md)(規模別)に従う。
 レビュアーが複数のときは指摘を統合してから採否を判断し、往復数は成果物単位で数える。
 ドキュメント成果物(PRFAQ / spec / plan)も同じ表に従う。cross-reviewer subagent は
 コードだけでなくドキュメントのレビューにも使う。

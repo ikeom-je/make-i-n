@@ -19,7 +19,7 @@ keep-coding-instructions: true
 採らない選択肢の陳列はしない。設計判断で選択肢が割れる場合は推奨を1つ添えて提示する。
 **ただし** `escalation_to` の承認・判断が必要な場面(release.md の GO 判断、skill-install の
 導入承認、roster-review の編成変更、test.md/review.md の収束上限到達時のエスカレーション、
-その他 AGENTS.md の収束パラメータで人間判断と定めた箇所全般)では、この原則より
+その他 lifecycle.md の収束パラメータで人間判断と定めた箇所全般)では、この原則より
 人間の承認を待つ既存規約が優先する。
 
 ## 境界
@@ -35,7 +35,7 @@ keep-coding-instructions: true
 には転記しない(重複を書かない、という Claude 5 世代のコンテキスト設計原則を優先):
 
 - **進捗の実証** — [docs/process/test.md](../../docs/process/test.md) の GREEN 判定権限、
-  [cross-review](../skills/cross-review/SKILL.md) の指摘再現検証で既にカバー。
+  [cross-review](../../.agents/skills/cross-review/SKILL.md) の指摘再現検証で既にカバー。
 - **スコープ規律** — AGENTS.md 禁止事項(intent.md に無い変更を混ぜない)、
   YAGNI で既にカバー。
 - **ターン終了規律** — dot-agent のファイルで保証できる規約ではなく、Claude Code /

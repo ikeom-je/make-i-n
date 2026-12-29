@@ -8,8 +8,8 @@
 1. bolt 開始時(または AGENTS.md の「プロジェクト固有」記入時)にプロファイルを1つ選び、
    **standard を含めて** intent.md に「プロファイル: <名前>」と1行書く(選んだ/選んで
    いないを区別可能にする)。
-2. プロジェクト全体で使う場合は AGENTS.md の収束パラメータ表の値を推奨値に書き換える。
-   bolt 単位の一時調整は、AGENTS.md の収束パラメータ節の例外規定に従い intent.md の
+2. プロジェクト全体で使う場合は [lifecycle.md](lifecycle.md) の収束パラメータ表の値を推奨値に書き換える。
+   bolt 単位の一時調整は、lifecycle.md の収束パラメータ節の例外規定に従い intent.md の
    明記をもって適用する。
 3. 迷ったら `standard`(既定値のまま)でよい。プロファイルは出発点であり、
    途中で性質が変わったら次の bolt から切り替える。
@@ -20,7 +20,7 @@
 
 - 使う場面: 通常の機能開発・企画。
 - フェーズ構成: lifecycle.md の全フェーズ(省略ルールは lifecycle.md 通り)。
-- パラメータ: AGENTS.md の既定値のまま。
+- パラメータ: lifecycle.md の既定値のまま。
 
 ### design-first(計画と設計が重要な案件)
 
@@ -46,7 +46,7 @@
 
 - 使う場面: 社内提案・壁打ち・投資家/上長へのアイデア共有。実装しない。
 - フェーズ構成: 企画(intent)→ PRFAQ(または最小の課題/解決メモ)→ スライド構成
-  ([pitch-deck テンプレート](../product/templates/pitch-deck.md))で収束する上流bolt。
+  (`docs/product/templates/pitch-deck.md`)で収束する上流bolt。
   データが必要なら ux-research を薄く(デスクリサーチのみ)挟む。
 - パラメータ推奨値: `max_review_rounds`=1 / `review_gate_phases`=all(ドキュメント観点)
 - 注意: スライドの主張には出典または「仮説」の明記を必須にする(cross-review の

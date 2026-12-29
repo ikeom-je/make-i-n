@@ -135,7 +135,65 @@ out=$(cd "$t/bare.git" && NEW_BOLT_NO_GH=1 "$SCRIPT" e-topic 2>&1); code=$?
 assert "bare リポジトリは exit 1" 1 "$code" "$out" "bare"
 rm -rf "$t"
 
-# ケース12: git 管理外の .env 系はメインの実体へのシンボリックリンクとして worktree に置く。
+# ケース12: メインにある gitignore 済みの個人ファイルは worktree にシンボリックリンクされ、
+# 追跡済みのファイル(.env.example)とメインに無いファイルはリンクしない
+t=$(mktemp -d); make_fixture_repo "$t/repo"
+printf '.env\n.env.*\n!.env.example\n.claude/settings.local.json\n.agents/allowlist.txt\n' > "$t/repo/.gitignore"
+echo "EXAMPLE=1" > "$t/repo/.env.example"
+git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m ignore
+echo "A=1" > "$t/repo/.env"; echo "B=1" > "$t/repo/.env.local"
+mkdir -p "$t/repo/.claude"; echo "{}" > "$t/repo/.claude/settings.local.json"
+out=$(cd "$t/repo" && NEW_BOLT_NO_GH=1 "$SCRIPT" f-topic 2>&1); code=$?
+assert "個人ファイルありで exit 0" 0 "$code" "$out"
+wt="$t/repo/.worktree/f-topic"
+for f in .env .env.local .claude/settings.local.json; do
+  [ -L "$wt/$f" ] && [ "$(cat "$wt/$f")" = "$(cat "$t/repo/$f")" ] && echo "PASS: $f をリンク" || { echo "FAIL: $f がリンクされていない"; FAILED=1; }
+done
+[ ! -L "$wt/.env.example" ] && [ -f "$wt/.env.example" ] && echo "PASS: 追跡済みの .env.example はリンクしない" || { echo "FAIL: .env.example がリンクされた"; FAILED=1; }
+[ ! -e "$wt/.agents/allowlist.txt" ] && echo "PASS: メインに無いファイルはリンクしない" || { echo "FAIL: 無いファイルがリンクされた"; FAILED=1; }
+! git -C "$wt" status --porcelain | grep -qE "\.env|settings\.local" && echo "PASS: リンクが未追跡に出ない" || { echo "FAIL: git status に出る"; git -C "$wt" status --porcelain; FAILED=1; }
+rm -rf "$t"
+
+# ケース13: 実行ディレクトリに別の .env.* があっても、リンク対象はメイン基準で探す
+t=$(mktemp -d); make_fixture_repo "$t/repo"
+printf '.env\n.env.*\n.agents/allowlist.txt\n' > "$t/repo/.gitignore"
+git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m ignore
+echo "B=1" > "$t/repo/.env.local"
+mkdir -p "$t/repo/.agents"; echo "~/x" > "$t/repo/.agents/allowlist.txt"
+mkdir -p "$t/repo/sub"; echo "Z=1" > "$t/repo/sub/.env.zz"
+out=$(cd "$t/repo/sub" && NEW_BOLT_NO_GH=1 "$SCRIPT" g-topic 2>&1); code=$?
+assert "サブディレクトリから実行して exit 0" 0 "$code" "$out"
+[ -L "$t/repo/.worktree/g-topic/.agents/allowlist.txt" ] && echo "PASS: allowlist.txt をリンク" || { echo "FAIL: allowlist.txt がリンクされていない"; FAILED=1; }
+[ -L "$t/repo/.worktree/g-topic/.env.local" ] && echo "PASS: 実行場所に関わらず .env.local をリンク" || { echo "FAIL: .env.local がリンクされていない"; FAILED=1; }
+rm -rf "$t"
+
+t=$(mktemp -d); make_fixture_repo "$t/repo"
+printf '.agents/sensitive-terms.txt\n' > "$t/repo/.gitignore"
+t=$(cd "$t" && pwd -P)
+git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m ignore
+mkdir -p "$t/repo/.agents"
+printf '%s\n' 'fixture-term' > "$t/repo/.agents/sensitive-terms.txt"
+out=$(cd "$t/repo" && NEW_BOLT_NO_GH=1 "$SCRIPT" sensitive-topic 2>&1); code=$?
+assert "登録語句ありで exit 0" 0 "$code" "$out"
+wt="$t/repo/.worktree/sensitive-topic"
+[ -L "$wt/.agents/sensitive-terms.txt" ] && [ "$(readlink "$wt/.agents/sensitive-terms.txt")" = "$t/repo/.agents/sensitive-terms.txt" ]
+assert "sensitive-terms.txt をメイン側へリンク" 0 "$?" ''
+printf '%s\n' 'updated-fixture' > "$t/repo/.agents/sensitive-terms.txt"
+[ "$(cat "$wt/.agents/sensitive-terms.txt" 2>/dev/null)" = updated-fixture ]
+assert "メイン側の登録語句の更新を共有" 0 "$?" ''
+git -C "$wt" status --porcelain | grep -q 'sensitive-terms.txt'
+assert "語句リンクは未追跡に出ない" 1 "$?" ''
+rm -rf "$t"
+
+t=$(mktemp -d); make_fixture_repo "$t/repo"
+printf '.agent/allowlist.txt\n' > "$t/repo/.gitignore"
+git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m ignore
+mkdir -p "$t/repo/.agent"; echo "~/x" > "$t/repo/.agent/allowlist.txt"
+out=$(cd "$t/repo" && NEW_BOLT_NO_GH=1 "$SCRIPT" legacy-topic 2>&1); code=$?
+assert "旧パスの個人ファイルがあると警告する" 0 "$code" "$out" '.agents/allowlist.txt'
+rm -rf "$t"
+
+# make-i-n 固有 1: git 管理外の .env 系はメインの実体へのシンボリックリンクとして worktree に置く。
 # テンプレート・管理下のファイル・.env 以外の無視ファイルはリンクしない
 t=$(mktemp -d); make_fixture_repo "$t/repo"
 printf '.env\n.env.*\n!.env.example\nsecret.txt\n' > "$t/repo/.gitignore"
@@ -160,7 +218,7 @@ done
 [ ! -e "$w/node_modules" ] && echo "PASS: node_modules の中はリンクしない" || { echo "FAIL: node_modules がある"; FAILED=1; }
 rm -rf "$t"
 
-# ケース13: ignore 規則に載っていない未追跡の .env もリンクし、空白を含むパスも扱える
+# make-i-n 固有 2: ignore 規則に載っていない未追跡の .env もリンクし、空白を含むパスも扱える
 t=$(mktemp -d); make_fixture_repo "$t/repo"
 mkdir -p "$t/repo/dir with space"
 echo 'A=1' > "$t/repo/.env.local"; echo 'B=1' > "$t/repo/dir with space/.env"
@@ -172,7 +230,7 @@ for f in .env.local "dir with space/.env"; do
 done
 rm -rf "$t"
 
-# ケース14: worktree に既にある同名のファイル・リンク切れのリンクは上書きしない
+# make-i-n 固有 3: worktree に既にある同名のファイル・リンク切れのリンクは上書きしない
 # (HEAD に残したまま index から外すと、メインでは未追跡・worktree では checkout される)
 t=$(mktemp -d); make_fixture_repo "$t/repo"
 echo 'HEAD=1' > "$t/repo/.env"; ln -s nowhere "$t/repo/.env.dev"
@@ -185,7 +243,7 @@ w="$t/repo/.worktree/7-keep-topic"
 [ -L "$w/.env.dev" ] && [ "$(readlink "$w/.env.dev")" = "nowhere" ] && echo "PASS: 既存のリンク切れリンクを残す" || { echo "FAIL: 既存の .env.dev が置き換わった"; FAILED=1; }
 rm -rf "$t"
 
-# ケース15: リンクを作れないときは非ゼロで終わり、対象のパスを示す
+# make-i-n 固有 4: リンクを作れないときは非ゼロで終わり、対象のパスを示す
 # (worktree では cfg が通常ファイルとして checkout されるため cfg/.env を作れない)
 t=$(mktemp -d); make_fixture_repo "$t/repo"
 echo 'file' > "$t/repo/cfg"
@@ -195,7 +253,7 @@ out=$(cd "$t/repo" && "$SCRIPT" fail-topic 8 2>&1); code=$?
 assert "リンク失敗で exit 1" 1 "$code" "$out" "cfg/.env"
 rm -rf "$t"
 
-# ケース16: worktree 側の途中のディレクトリがリンクなら、その先(worktree の外)には作らず非ゼロで終わる
+# make-i-n 固有 5: worktree 側の途中のディレクトリがリンクなら、その先(worktree の外)には作らず非ゼロで終わる
 t=$(mktemp -d); make_fixture_repo "$t/repo"; mkdir -p "$t/outside"
 ln -s "$t/outside" "$t/repo/cfg"
 git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m cfg-link
@@ -205,21 +263,21 @@ assert "途中がリンクなら exit 1" 1 "$code" "$out" "cfg/.env"
 [ ! -e "$t/outside/.env" ] && [ ! -L "$t/outside/.env" ] && echo "PASS: worktree の外に作らない" || { echo "FAIL: worktree の外にリンクができた"; FAILED=1; }
 rm -rf "$t"
 
-# ケース17: .claude/settings.local.json と .agent/allowlist.txt もメインへのリンクにし、
+# make-i-n 固有 6: .claude/settings.local.json と .agents/allowlist.txt もメインへのリンクにし、
 # 同名でも別の場所にあるファイルはリンクしない
 t=$(mktemp -d); make_fixture_repo "$t/repo"
-printf '.claude/settings.local.json\n.agent/allowlist.txt\n' > "$t/repo/.gitignore"
+printf '.claude/settings.local.json\n.agents/allowlist.txt\n' > "$t/repo/.gitignore"
 git -C "$t/repo" add -A && git -C "$t/repo" -c user.email=t@t -c user.name=t commit -q -m ignore
-mkdir -p "$t/repo/.claude" "$t/repo/.agent" "$t/repo/sub/.claude" "$t/repo/sub/.agent"
-echo '{}' > "$t/repo/.claude/settings.local.json"; echo '~/x' > "$t/repo/.agent/allowlist.txt"
-echo '{}' > "$t/repo/sub/.claude/settings.local.json"; echo '~/y' > "$t/repo/sub/.agent/allowlist.txt"
+mkdir -p "$t/repo/.claude" "$t/repo/.agents" "$t/repo/sub/.claude" "$t/repo/sub/.agents"
+echo '{}' > "$t/repo/.claude/settings.local.json"; echo '~/x' > "$t/repo/.agents/allowlist.txt"
+echo '{}' > "$t/repo/sub/.claude/settings.local.json"; echo '~/y' > "$t/repo/sub/.agents/allowlist.txt"
 out=$(cd "$t/repo" && "$SCRIPT" personal-topic 10 2>&1); code=$?
 assert "個人ファイルありで exit 0" 0 "$code" "$out"
 w="$t/repo/.worktree/10-personal-topic"; real=$(cd "$t/repo" && pwd -P)
-for f in .claude/settings.local.json .agent/allowlist.txt; do
+for f in .claude/settings.local.json .agents/allowlist.txt; do
   [ -L "$w/$f" ] && [ "$(readlink "$w/$f")" = "$real/$f" ] && echo "PASS: $f はメインへのリンク" || { echo "FAIL: $f がリンクでない"; FAILED=1; }
 done
-for f in sub/.claude/settings.local.json sub/.agent/allowlist.txt; do
+for f in sub/.claude/settings.local.json sub/.agents/allowlist.txt; do
   [ ! -e "$w/$f" ] && echo "PASS: 別の場所の $f はリンクしない" || { echo "FAIL: $f がある"; FAILED=1; }
 done
 rm -rf "$t"
